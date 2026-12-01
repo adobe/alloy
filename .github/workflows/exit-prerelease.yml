@@ -35,6 +35,7 @@ jobs:
         uses: pnpm/setup@v3.2.0
         with:
           install: false
+          node-version-file: "false"
 
       - name: Setup Node.js
         uses: actions/setup-node@v7.1.0
