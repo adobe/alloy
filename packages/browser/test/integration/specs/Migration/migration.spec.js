@@ -689,6 +689,13 @@ describe("Migration (Web SDK ↔ At.js mixed-mode)", () => {
           /https:\/\/(?:edge\.adobedc\.net|adobedc\.demdex\.net)\/ee-pre-prd\/(?:[^/]+\/)?v1\/interact/,
         );
         expect(edgeCall).toBeDefined();
+        expect([200, 207]).toContain(edgeCall.response.status);
+        expect(
+          (edgeCall.response.body.warnings ?? []).filter((w) =>
+            JSON.stringify(w).includes("com.adobe.target"),
+          ),
+          "Live Adobe Target warnings in Edge response",
+        ).toEqual([]);
         expect(edgeCall.request.body.xdm?.identityMap?.ECID?.[0]?.id).toBe(
           targetEcid,
         );

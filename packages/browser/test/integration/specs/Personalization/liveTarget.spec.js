@@ -26,6 +26,7 @@ const withEdgeHeaders = async (run) => {
   const requests = new Map();
   const extraInfo = new Map();
   const responses = new Map();
+  const finished = new Set();
   const onRequest = ({ requestId, request }) => {
     if (
       request.method === "POST" &&
@@ -42,12 +43,16 @@ const withEdgeHeaders = async (run) => {
   const onResponse = ({ requestId, response }) => {
     responses.set(requestId, response.status);
   };
+  const onFinished = ({ requestId }) => {
+    finished.add(requestId);
+  };
   // Initialize the shared CDP handler before subscribing: concurrent first-use
   // RPCs can otherwise create separate server-side listener registries.
   await session.send("Network.enable");
   session.on("Network.requestWillBeSent", onRequest);
   session.on("Network.requestWillBeSentExtraInfo", onExtraInfo);
   session.on("Network.responseReceived", onResponse);
+  session.on("Network.loadingFinished", onFinished);
   try {
     // MSW's bypass fetch runs in its worker target, so page CDP cannot see its
     // network extra-info. Bypass the worker while capturing these live calls.
@@ -55,9 +60,15 @@ const withEdgeHeaders = async (run) => {
     await run(async () => {
       const getCall = () => {
         const [requestId, request] = [...requests][0] || [];
-        if (!request || !extraInfo.has(requestId) || !responses.has(requestId))
+        if (
+          !request ||
+          !extraInfo.has(requestId) ||
+          !responses.has(requestId) ||
+          !finished.has(requestId)
+        )
           return undefined;
         return {
+          requestId,
           request,
           headers: extraInfo.get(requestId),
           status: responses.get(requestId),
@@ -76,12 +87,23 @@ const withEdgeHeaders = async (run) => {
       expect(headers["sec-ch-ua"]).toBeTruthy();
       expect(headers["sec-ch-ua-mobile"]).toBeTruthy();
       expect(headers["sec-ch-ua-platform"]).toBeTruthy();
-      return JSON.parse(call.request.postData);
+      const responseBody =
+        call.status === 207
+          ? JSON.parse(
+              (
+                await session.send("Network.getResponseBody", {
+                  requestId: call.requestId,
+                })
+              ).body,
+            )
+          : {};
+      return { requestBody: JSON.parse(call.request.postData), responseBody };
     });
   } finally {
     session.off("Network.requestWillBeSent", onRequest);
     session.off("Network.requestWillBeSentExtraInfo", onExtraInfo);
     session.off("Network.responseReceived", onResponse);
+    session.off("Network.loadingFinished", onFinished);
     await session.send("Network.setBypassServiceWorker", { bypass: false });
   }
 };
@@ -112,8 +134,15 @@ test("C3272624: profile attribute qualifies for an offer", async ({
       retries: 40,
       minCalls: 2,
     });
-    expect(calls).toHaveLength(2);
+    expect(calls.length).toBeGreaterThanOrEqual(1);
     expect([200, 207]).toContain(calls[0].response.status);
+    expect(
+      (calls[0].response.body.warnings ?? []).filter((w) =>
+        JSON.stringify(w).includes("com.adobe.target"),
+      ),
+      "Live Adobe Target warnings in Edge response",
+    ).toEqual([]);
+    expect(calls).toHaveLength(2);
     expect([200, 207]).toContain(calls[1].response.status);
     expect(
       calls[0].request.body.events[0].query.personalization.decisionScopes,
@@ -174,13 +203,23 @@ const experiences = [
 
 // Live edge is required to resolve the Target QA token and experience index.
 experiences.forEach(([index, name, content]) => {
-  test(`C44363: QA mode selects experience ${name}`, async ({ alloy }) => {
+  test(`C44363: QA mode selects experience ${name}`, async ({
+    alloy,
+    networkRecorder,
+  }) => {
     await alloy("configure", qaConfig);
     document.cookie = `at_qa_mode={%22token%22:%22g3PFzsGla-P0L3BEgkx-3ZQUkS6jIDyBvQrMH-va-2c%22%2C%22listedActivitiesOnly%22:true%2C%22previewIndexes%22:[{%22activityIndex%22:1%2C%22experienceIndex%22:${index}}]}; path=/`;
     const result = await alloy("sendEvent", {
       renderDecisions: true,
       decisionScopes: ["Happy-mbox"],
     });
+    const edgeCall = await networkRecorder.findCall(/v1\/interact/);
+    expect(
+      (edgeCall?.response.body.warnings ?? []).filter((w) =>
+        JSON.stringify(w).includes("com.adobe.target"),
+      ),
+      "Live Adobe Target warnings in Edge response",
+    ).toEqual([]);
     expect(
       result.propositions.find((p) => p.scope === "Happy-mbox")?.items[0]?.data
         ?.content,
@@ -197,10 +236,10 @@ test("C8631576: low entropy client hints are sent to edge", async ({
   await withEdgeHeaders(async (captureCall) => {
     await alloy("configure", config);
     await alloy("sendEvent", { decisionScopes: ["chromeBrowserClientHint"] });
-    const body = await captureCall();
-    expect(body.events[0].query.personalization.decisionScopes).toContain(
-      "chromeBrowserClientHint",
-    );
+    const { requestBody } = await captureCall();
+    expect(
+      requestBody.events[0].query.personalization.decisionScopes,
+    ).toContain("chromeBrowserClientHint");
   });
 }, 30000);
 
@@ -216,9 +255,15 @@ test("C8631577: high entropy browser hints qualify for an experience", async ({
     const result = await alloy("sendEvent", {
       decisionScopes: ["64BitClientHint"],
     });
-    const body = await captureCall();
+    const { requestBody, responseBody } = await captureCall();
+    expect(
+      (responseBody.warnings ?? []).filter((w) =>
+        JSON.stringify(w).includes("com.adobe.target"),
+      ),
+      "Live Adobe Target warnings in Edge response",
+    ).toEqual([]);
     const hints =
-      body.events[0].xdm.environment.browserDetails.userAgentClientHints;
+      requestBody.events[0].xdm.environment.browserDetails.userAgentClientHints;
     const nativeHints = await navigator.userAgentData.getHighEntropyValues([
       "bitness",
       "architecture",
