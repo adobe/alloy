@@ -60,7 +60,7 @@
   "author": "Adobe Inc.",
   "license": "Apache-2.0",
   "scripts": {
-    "clean": "rimraf dist",
+    "clean": "node ../../scripts/clean.js dist",
     "build": "pnpm run clean && tsc -p tsconfig.json && node ../../scripts/helpers/writeVersionModule.js dist/constants/libraryVersion.js",
     "prepack": "pnpm run build",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/typecheck/tsconfig.json"
@@ -71,7 +71,6 @@
     "uuid": "^14.0.0"
   },
   "devDependencies": {
-    "rimraf": "^6.1.4",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   }
 }

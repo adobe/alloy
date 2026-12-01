@@ -23,6 +23,7 @@ governing permissions and limitations under the License.
  * Extra args are passed to vitest (e.g. path to a test file).
  */
 
+import fs from "fs";
 import { spawnSync } from "child_process";
 
 const argv = process.argv.slice(2);
@@ -107,7 +108,7 @@ const run = (cmd, args, opts = {}) => {
 run("pnpm", ["exec", "playwright", "install", "chromium"]);
 
 if (coverage) {
-  run("pnpm", ["exec", "rimraf", "coverage"]);
+  fs.rmSync("coverage", { recursive: true, force: true });
 }
 
 const projects = getProjects();

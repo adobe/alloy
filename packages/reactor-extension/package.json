@@ -21,7 +21,7 @@
     "watch:views": "./scripts/buildViews.mjs --watch",
     "watch:alloy": "rollup -c --watch --no-watch.clearScreen --watch.buildDelay 300 -o .cache/alloyWatch/alloy.js --watch.onBundleEnd \"pnpm run build:alloy\"",
     "watch": "conc --pad-prefix --names \"alloy,manifest,lib,views\" \"pnpm run watch:alloy\" \"pnpm run build:extensionManifest\" \"pnpm run watch:lib\" \"pnpm run watch:views\"",
-    "clean": "rimraf dist extension.json package-adobe-alloy*.zip",
+    "clean": "node ../../scripts/clean.js dist extension.json \"package-adobe-alloy*.zip\"",
     "dev": "pnpm run build && conc --pad-prefix --names \"watch,sandbox\" \"pnpm run watch\" \"pnpm run sandbox\"",
     "package": "pnpm run clean && NODE_ENV=production ./scripts/createExtensionPackage.mjs",
     "sandbox": "./scripts/buildExtensionManifest.mjs && reactor-sandbox",
@@ -69,7 +69,6 @@
     "concurrently": "^9.2.5",
     "parcel": "^2.16.1",
     "parcel-transformer-extension-name": "workspace:parcel-transformer-extension-name",
-    "rimraf": "^6.1.4",
     "rollup": "^4.59.0",
     "unplugin-parcel-macros": "^0.2.0"
   },
