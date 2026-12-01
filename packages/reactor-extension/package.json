@@ -70,7 +70,6 @@
     "archiver": "^7.0.1",
     "babel-plugin-jsx-remove-data-test-id": "^3.0.0",
     "concurrently": "^9.2.5",
-    "minimist": "^1.2.8",
     "parcel": "^2.16.1",
     "parcel-transformer-extension-name": "workspace:parcel-transformer-extension-name",
     "rimraf": "^6.1.4",

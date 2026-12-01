@@ -515,9 +515,6 @@ importers:
       concurrently:
         specifier: ^9.2.5
         version: 9.2.5
-      minimist:
-        specifier: ^1.2.8
-        version: 1.2.8
       parcel:
         specifier: ^2.16.1
         version: 2.16.4(@swc/helpers@0.5.21)(napi-wasm@1.1.3)
