@@ -24,6 +24,7 @@ workflows:
     '.github/workflows/quality-checks.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v7.1.0'
+        - 'github/gh-actions-lock@verify/v0.5.1'
         - 'pnpm/setup@v3.2.0'
     '.github/workflows/sandbox-healthcheck.yml':
         - 'actions/checkout@v7.0.1'
@@ -32,9 +33,6 @@ workflows:
     '.github/workflows/unpublish-npm-package.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v7.1.0'
-    '.github/workflows/verify-lockfile.yml':
-        - 'actions/checkout@v7.0.1'
-        - 'github/gh-actions-lock@verify/v0.5.1'
     '.github/workflows/version-and-publish.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v7.1.0'

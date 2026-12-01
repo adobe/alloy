@@ -29,9 +29,19 @@ jobs:
           node-version-file: .nvmrc
       - run: pnpm install --frozen-lockfile
       - run: pnpm run ${{ matrix.check }}
+  verify-lockfile:
+    name: "Verify Actions Lockfile"
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/gh-actions-lock@verify/v0.5.1
   tests:
     name: "Tests"
-    needs: quality-gate
+    needs: [quality-gate, verify-lockfile]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
