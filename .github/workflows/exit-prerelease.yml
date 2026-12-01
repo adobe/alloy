@@ -10,7 +10,7 @@ jobs:
       contents: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           ssh-key: ${{ secrets.ALLOY_BOT_GITHUB_SSH_PRIVATE_KEY }}
@@ -32,12 +32,13 @@ jobs:
           echo "Currently in prerelease mode (tag: $(jq -r '.tag' .changeset/pre.json)). Proceeding to exit."
 
       - name: Setup pnpm
-        uses: pnpm/setup@v1
+        uses: pnpm/setup@v3.2.0
         with:
           install: false
+          node-version-file: "false"
 
       - name: Setup Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7.1.0
         with:
           node-version-file: .nvmrc
           cache: pnpm

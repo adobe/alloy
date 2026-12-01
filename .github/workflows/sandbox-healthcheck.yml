@@ -9,9 +9,9 @@ jobs:
     runs-on: ubuntu-latest
     name: Check for status 200 and title text "Mock website hosting Alloy"
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7.0.1
       - id: test
-        uses: johnlokerse/website-healthcheck@v2
+        uses: johnlokerse/website-healthcheck@v3
         with:
           web-url: "https://alloyio.com"
           scan-for-text: "Mock website hosting Alloy"
