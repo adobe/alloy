@@ -430,9 +430,6 @@ importers:
       escape-string-regexp:
         specifier: ^5.0.0
         version: 5.0.0
-      once:
-        specifier: ^1.4.0
-        version: 1.4.0
       prop-types:
         specifier: ^15.8.1
         version: 15.8.1
