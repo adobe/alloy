@@ -606,7 +606,7 @@ importers:
         specifier: ^6.1.0
         version: 6.1.0(react@19.2.0)
       react-router:
-        specifier: ^7.18.5
+        specifier: ^7.18.7
         version: 7.18.7(@types/react@19.2.14)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
     devDependencies:
       '@azure/static-web-apps-cli':
