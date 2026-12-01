@@ -15,16 +15,16 @@ jobs:
     continue-on-error: true
 
     steps:
-      - uses: actions/checkout@v5.1.0
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
 
-      - uses: pnpm/setup@v1.0.0
+      - uses: pnpm/setup@v3.2.0
         with:
           install: false
 
       - name: Set up Node.js version
-        uses: actions/setup-node@v5.0.0
+        uses: actions/setup-node@v7.1.0
         with:
           node-version-file: .nvmrc
 
@@ -53,7 +53,7 @@ jobs:
     continue-on-error: true
 
     steps:
-      - uses: actions/checkout@v5.1.0
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
 
@@ -64,7 +64,7 @@ jobs:
           path: coverage
 
       - name: SonarQube Scan
-        uses: sonarsource/sonarqube-scan-action@v6.0.0
+        uses: sonarsource/sonarqube-scan-action@v8.5.1
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}

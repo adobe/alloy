@@ -18,12 +18,12 @@ jobs:
           - "format:check"
           - typecheck
     steps:
-      - uses: actions/checkout@v5.1.0
-      - uses: pnpm/setup@v1.0.0
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/setup@v3.2.0
         with:
           install: false
       - name: Set up Node.js version
-        uses: actions/setup-node@v5.0.0
+        uses: actions/setup-node@v7.1.0
         with:
           node-version-file: .nvmrc
       - run: pnpm install --frozen-lockfile
@@ -33,12 +33,12 @@ jobs:
     needs: quality-gate
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5.1.0
-      - uses: pnpm/setup@v1.0.0
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/setup@v3.2.0
         with:
           install: false
       - name: Set up Node.js version
-        uses: actions/setup-node@v5.0.0
+        uses: actions/setup-node@v7.1.0
         with:
           node-version-file: .nvmrc
       - run: pnpm install --frozen-lockfile
