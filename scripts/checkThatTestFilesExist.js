@@ -41,6 +41,37 @@ export const shouldIgnoreFile = (relativePath) => {
   );
 };
 
+const collectSourceFiles = (srcRoot, currentDir = srcRoot, results = []) => {
+  for (const entry of fs.readdirSync(currentDir, { withFileTypes: true })) {
+    const entryPath = path.join(currentDir, entry.name);
+    const relativePath = path.relative(srcRoot, entryPath);
+
+    if (shouldIgnoreFile(relativePath)) {
+      continue;
+    }
+
+    let isDir = entry.isDirectory();
+    let isFile = entry.isFile();
+    if (entry.isSymbolicLink()) {
+      try {
+        const stats = fs.statSync(entryPath);
+        isDir = stats.isDirectory();
+        isFile = stats.isFile();
+      } catch {
+        continue;
+      }
+    }
+
+    if (isDir) {
+      collectSourceFiles(srcRoot, entryPath, results);
+    } else if (isFile) {
+      results.push(relativePath);
+    }
+  }
+
+  return results;
+};
+
 export const findMissingTestFiles = (baseDir) => {
   const packagesRoot = path.join(baseDir, "packages");
   const srcTestPairs = [];
@@ -75,21 +106,7 @@ export const findMissingTestFiles = (baseDir) => {
   const missingTestFiles = new Set();
 
   for (const { srcRoot, testRoot } of srcTestPairs) {
-    for (const entry of fs.readdirSync(srcRoot, {
-      recursive: true,
-      withFileTypes: true,
-    })) {
-      if (!entry.isFile()) {
-        continue;
-      }
-
-      const srcFile = path.join(entry.parentPath, entry.name);
-      const pathRelativeToSrcDir = path.relative(srcRoot, srcFile);
-
-      if (shouldIgnoreFile(pathRelativeToSrcDir)) {
-        continue;
-      }
-
+    for (const pathRelativeToSrcDir of collectSourceFiles(srcRoot)) {
       const pathRelativeToTestDir = path.join(
         path.dirname(pathRelativeToSrcDir),
         `${path.basename(

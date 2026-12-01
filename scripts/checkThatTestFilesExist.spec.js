@@ -135,5 +135,19 @@ describe("checkThatTestFilesExist", () => {
       writeFile("packages", "README.md");
       expect(findMissingTestFiles(rootDir)).toEqual([]);
     });
+
+    it("prunes ignored hidden directories and checks symlinked source files", () => {
+      writeFile("packages", "core", "src", ".cache", "generated.js");
+      writeFile("packages", "core", "src", "real.js");
+      writeFile("packages", "core", "test", "unit", "specs", "real.spec.js");
+      fs.symlinkSync(
+        path.join(rootDir, "packages", "core", "src", "real.js"),
+        path.join(rootDir, "packages", "core", "src", "alias.js"),
+      );
+
+      expect(findMissingTestFiles(rootDir)).toEqual([
+        path.join("packages", "core", "test", "unit", "specs", "alias.spec.js"),
+      ]);
+    });
   });
 });

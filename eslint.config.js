@@ -27,7 +27,9 @@ import tseslint from "typescript-eslint";
 import license from "./scripts/eslint/licenseRule.js";
 
 const allComponentPaths = fs
-  .readdirSync("packages/core/src/components", { withFileTypes: true })
+  .readdirSync(new URL("./packages/core/src/components", import.meta.url), {
+    withFileTypes: true,
+  })
   .filter((entry) => entry.isDirectory())
   .map((entry) => `packages/core/src/components/${entry.name}`);
 
