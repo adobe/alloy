@@ -493,9 +493,6 @@ export default defineConfig([
         ecmaFeatures: {
           jsx: true,
         },
-        babelOptions: {
-          presets: ["@babel/preset-react"],
-        },
       },
       globals: {
         ...globals.browser,
