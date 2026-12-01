@@ -18,27 +18,39 @@ jobs:
           - "format:check"
           - typecheck
     steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/setup@v1
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/setup@v3.2.0
         with:
           install: false
+          node-version-file: "false"
       - name: Set up Node.js version
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7.1.0
         with:
           node-version-file: .nvmrc
       - run: pnpm install --frozen-lockfile
       - run: pnpm run ${{ matrix.check }}
+  verify-lockfile:
+    name: "Verify Actions Lockfile"
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/gh-actions-lock@verify/v0.5.1
   tests:
     name: "Tests"
-    needs: quality-gate
+    needs: [quality-gate, verify-lockfile]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/setup@v1
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/setup@v3.2.0
         with:
           install: false
+          node-version-file: "false"
       - name: Set up Node.js version
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7.1.0
         with:
           node-version-file: .nvmrc
       - run: pnpm install --frozen-lockfile
