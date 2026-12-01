@@ -290,9 +290,6 @@ importers:
       husky:
         specifier: ^9.1.7
         version: 9.1.7
-      minimatch:
-        specifier: ^10.2.5
-        version: 10.2.5
       msw:
         specifier: ^2.14.3
         version: 2.14.5(@types/node@25.6.2)(@typescript/typescript6@6.0.2)
@@ -302,9 +299,6 @@ importers:
       prettier:
         specifier: ^3.8.3
         version: 3.8.3
-      recursive-readdir:
-        specifier: ^2.2.3
-        version: 2.2.3
       rimraf:
         specifier: ^6.1.4
         version: 6.1.4
@@ -8077,10 +8071,6 @@ packages:
   readdirp@3.6.0:
     resolution: {integrity: sha512-hOS089on8RduqdbhvQ5Z37A0ESjsqz6qnRcffsMU3495FuTdqSm+7bhJ29JvIOsBDEEnan5DPu9t3To9VRlMzA==}
     engines: {node: '>=8.10.0'}
-
-  recursive-readdir@2.2.3:
-    resolution: {integrity: sha512-8HrF5ZsXk5FAH9dgsx3BlUer73nIhuj+9OrQwEbLTPOBzGkL1lsFCR01am+v+0m2Cmbs1nP12hLDl5FA7EszKA==}
-    engines: {node: '>=6.0.0'}
 
   redux@4.2.1:
     resolution: {integrity: sha512-LAUYz4lc+Do8/g7aeRa8JkyDErK6ekstQaqWQrNRW//MY1TvCEpMtpTWvlQ+FPbWCx+Xixu/6SHt5N0HR+SB4w==}
@@ -21060,10 +21050,6 @@ snapshots:
     dependencies:
       picomatch: 2.3.2
     optional: true
-
-  recursive-readdir@2.2.3:
-    dependencies:
-      minimatch: 3.1.5
 
   redux@4.2.1:
     dependencies:
