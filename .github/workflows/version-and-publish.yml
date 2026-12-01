@@ -16,7 +16,7 @@ jobs:
       proceed: ${{ steps.check.outputs.proceed }}
       environment: ${{ steps.check.outputs.environment }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7.0.1
       - id: check
         run: node scripts/getReleaseState.js >> "$GITHUB_OUTPUT"
 
@@ -32,15 +32,16 @@ jobs:
       NODE_AUTH_TOKEN: ${{ secrets.ADOBE_BOT_NPM_TOKEN }}
       NPM_TOKEN: ${{ secrets.ADOBE_BOT_NPM_TOKEN }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           # use the SSH deploy key for all future git actions to bypass branch protection
           ssh-key: ${{ secrets.ALLOY_BOT_GITHUB_SSH_PRIVATE_KEY }}
-      - uses: pnpm/setup@v1
+      - uses: pnpm/setup@v3.2.0
         with:
           install: false
-      - uses: actions/setup-node@v5
+          node-version-file: "false"
+      - uses: actions/setup-node@v7.1.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
