@@ -418,9 +418,6 @@ importers:
       arktype:
         specifier: ^2.2.9
         version: 2.2.9
-      classnames:
-        specifier: ^2.5.1
-        version: 2.5.1
       clipboard-copy:
         specifier: ^4.0.1
         version: 4.0.1
