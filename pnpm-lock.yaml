@@ -291,8 +291,8 @@ importers:
         specifier: ^9.1.7
         version: 9.1.7
       minimatch:
-        specifier: ^10.2.5
-        version: 10.2.5
+        specifier: ^11.0.8
+        version: 11.0.8
       msw:
         specifier: ^2.14.3
         version: 2.14.5(@types/node@25.6.2)(@typescript/typescript6@6.0.2)
