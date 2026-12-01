@@ -14,7 +14,9 @@ import fetchFromPlatform from "./fetchFromPlatform";
 import UserReportableError from "../errors/userReportableError";
 
 const escapeRegExp = (str) =>
-  str.replace(/[|\\{}()[\]^$+*?.]/g, "\\$&").replace(/-/g, "\\x2d");
+  typeof RegExp.escape === "function"
+    ? RegExp.escape(str)
+    : str.replace(/[|\\{}()[\]^$+*?.]/g, "\\$&").replace(/-/g, "\\x2d");
 
 const metaClass = encodeURIComponent(
   "https://ns.adobe.com/xdm/context/experienceevent",
