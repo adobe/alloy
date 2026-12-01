@@ -14,10 +14,7 @@ governing permissions and limitations under the License.
 
 import fs from "fs";
 import path from "path";
-import recursive from "recursive-readdir";
-import { Minimatch } from "minimatch";
-import { globSync } from "glob";
-import { fileURLToPath } from "url";
+import { fileURLToPath, pathToFileURL } from "url";
 import { safePathJoin } from "./helpers/path.js";
 
 const ignorePatterns = [
@@ -28,117 +25,103 @@ const ignorePatterns = [
   "standalone.{js,ts}",
 ];
 
-const filename = fileURLToPath(import.meta.url);
-const dirname = path.dirname(filename);
-
-const baseDir = safePathJoin(dirname, "../");
-const packagesRoot = safePathJoin(dirname, "../packages");
 const specExtension = ".spec.js";
 
-const ignoreMinimatches = ignorePatterns.map((ignorePattern) => {
-  return new Minimatch(ignorePattern);
-});
-
-const srcDirMatcher = new Minimatch(path.join("packages", "*", "src"));
-const testDirMatcher = new Minimatch(
-  path.join("packages", "*", "test", "unit", "specs"),
-);
-
-const directoryGlobOptions = {
-  onlyDirectories: true,
-  absolute: true,
-  ignore: ["**/node_modules/**"],
+const isDirectory = (dirPath) => {
+  try {
+    return fs.statSync(dirPath).isDirectory();
+  } catch {
+    return false;
+  }
 };
 
-const allPackageDirs = fs.existsSync(packagesRoot)
-  ? globSync(path.join(packagesRoot, "**"), directoryGlobOptions)
-  : [];
-
-const srcDirs = allPackageDirs.filter((dir) =>
-  srcDirMatcher.match(path.relative(baseDir, dir)),
-);
-
-const testDirsByPackage = new Map(
-  allPackageDirs
-    .filter((dir) => testDirMatcher.match(path.relative(baseDir, dir)))
-    .map((dir) => {
-      const relativeToPackages = path.relative(packagesRoot, dir);
-      const [packageName] = relativeToPackages.split(path.sep);
-      return [packageName, dir];
-    }),
-);
-
-const legacySrcDir = safePathJoin(dirname, "../src");
-if (fs.existsSync(legacySrcDir)) {
-  srcDirs.push(legacySrcDir);
-}
-
-const legacyTestDir = safePathJoin(dirname, "../test/unit/specs");
-if (fs.existsSync(legacyTestDir)) {
-  testDirsByPackage.set("__legacy__", legacyTestDir);
-}
-
-const uniqueSrcDirs = [...new Set(srcDirs)];
-
-const createShouldFileBeIgnored = (srcRoot) => (file) => {
-  return ignoreMinimatches.some((minimatch) => {
-    return minimatch.match(path.relative(srcRoot, file));
-  });
+export const shouldIgnoreFile = (relativePath) => {
+  return ignorePatterns.some((pattern) =>
+    path.matchesGlob(relativePath, pattern),
+  );
 };
 
-const findTestDirForSrc = (srcRoot) => {
-  if (srcRoot.startsWith(packagesRoot)) {
-    const relativeToPackages = path.relative(packagesRoot, srcRoot);
-    const [packageName] = relativeToPackages.split(path.sep);
-    return (
-      testDirsByPackage.get(packageName) ||
-      path.join(packagesRoot, packageName, "test", "unit", "specs")
-    );
+export const findMissingTestFiles = (baseDir) => {
+  const packagesRoot = path.join(baseDir, "packages");
+  const srcTestPairs = [];
+
+  if (isDirectory(packagesRoot)) {
+    for (const entry of fs.readdirSync(packagesRoot, { withFileTypes: true })) {
+      if (!entry.isDirectory() || entry.name === "node_modules") {
+        continue;
+      }
+      const srcRoot = path.join(packagesRoot, entry.name, "src");
+      if (isDirectory(srcRoot)) {
+        const testRoot = path.join(
+          packagesRoot,
+          entry.name,
+          "test",
+          "unit",
+          "specs",
+        );
+        srcTestPairs.push({ srcRoot, testRoot });
+      }
+    }
   }
 
-  return testDirsByPackage.get("__legacy__") || legacyTestDir;
-};
+  const legacySrcDir = path.join(baseDir, "src");
+  if (isDirectory(legacySrcDir)) {
+    srcTestPairs.push({
+      srcRoot: legacySrcDir,
+      testRoot: path.join(baseDir, "test", "unit", "specs"),
+    });
+  }
 
-const missingTestFiles = new Set();
+  const missingTestFiles = new Set();
 
-const processSrcDir = async (srcRoot) => {
-  const shouldIgnore = createShouldFileBeIgnored(srcRoot);
-  const srcFiles = await recursive(srcRoot, [shouldIgnore]);
-  const testRoot = findTestDirForSrc(srcRoot);
+  for (const { srcRoot, testRoot } of srcTestPairs) {
+    for (const entry of fs.readdirSync(srcRoot, {
+      recursive: true,
+      withFileTypes: true,
+    })) {
+      if (!entry.isFile()) {
+        continue;
+      }
 
-  srcFiles.forEach((srcFile) => {
-    const pathRelativeToSrcDir = path.relative(srcRoot, srcFile);
-    const pathRelativeToTestDir = path.join(
-      path.dirname(pathRelativeToSrcDir),
-      `${path.basename(
-        pathRelativeToSrcDir,
-        path.extname(pathRelativeToSrcDir),
-      )}${specExtension}`,
-    );
-    const testFile = safePathJoin(testRoot, pathRelativeToTestDir);
+      const srcFile = path.join(entry.parentPath, entry.name);
+      const pathRelativeToSrcDir = path.relative(srcRoot, srcFile);
 
-    if (!fs.existsSync(testFile)) {
-      missingTestFiles.add(testFile);
-    }
-  });
-};
+      if (shouldIgnoreFile(pathRelativeToSrcDir)) {
+        continue;
+      }
 
-Promise.all(uniqueSrcDirs.map((srcRoot) => processSrcDir(srcRoot)))
-  .then(() => {
-    if (missingTestFiles.size) {
-      console.error(
-        "Test files are missing for their respective source files:",
+      const pathRelativeToTestDir = path.join(
+        path.dirname(pathRelativeToSrcDir),
+        `${path.basename(
+          pathRelativeToSrcDir,
+          path.extname(pathRelativeToSrcDir),
+        )}${specExtension}`,
       );
-      Array.from(missingTestFiles)
-        .sort()
-        .forEach((missingTestFile) => {
-          const pathRelativeToBaseDir = path.relative(baseDir, missingTestFile);
-          console.error(`- ${pathRelativeToBaseDir}`);
-        });
-      process.exitCode = 1;
+      const testFile = path.join(testRoot, pathRelativeToTestDir);
+
+      if (!fs.existsSync(testFile)) {
+        missingTestFiles.add(path.relative(baseDir, testFile));
+      }
     }
-  })
-  .catch((error) => {
-    console.error(error);
+  }
+
+  return Array.from(missingTestFiles).sort();
+};
+
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  const filename = fileURLToPath(import.meta.url);
+  const dirname = path.dirname(filename);
+  const baseDir = safePathJoin(dirname, "../");
+  const missingTestFiles = findMissingTestFiles(baseDir);
+
+  if (missingTestFiles.length > 0) {
+    console.error("Test files are missing for their respective source files:");
+    missingTestFiles.forEach((missingTestFile) => {
+      console.error(`- ${missingTestFile}`);
+    });
     process.exitCode = 1;
-  });
+  }
+}
