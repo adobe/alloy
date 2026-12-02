@@ -679,22 +679,28 @@ describe("Migration (Web SDK ↔ At.js mixed-mode)", () => {
           orgId: "5BFE274A5F6980A50A495C08@AdobeOrg",
           datastreamId: "bc1a10e0-aee4-4e0e-ac5b-cdbb9abbec83",
           edgeDomain: "edge.adobedc.net",
-          edgeBasePath: "ee-pre-prd",
+          edgeBasePath: "ee",
           idMigrationEnabled: true,
           targetMigrationEnabled: true,
         });
         await frameAlloy("sendEvent", { decisionScopes: [MIGRATION_LOCATION] });
 
         const edgeCall = await networkRecorder.findCall(
-          /https:\/\/(?:edge\.adobedc\.net|adobedc\.demdex\.net)\/ee-pre-prd\/(?:[^/]+\/)?v1\/interact/,
+          /https:\/\/(?:edge\.adobedc\.net|adobedc\.demdex\.net)\/ee\/(?:[^/]+\/)?v1\/interact/,
         );
         expect(edgeCall).toBeDefined();
         expect([200, 207]).toContain(edgeCall.response.status);
+        const edgeHint = edgeCall.response.body.handle
+          ?.find(({ type }) => type === "locationHint:result")
+          ?.payload?.find(({ scope }) => scope === "EdgeNetwork")?.hint;
         expect(
-          (edgeCall.response.body.warnings ?? []).filter((w) =>
-            JSON.stringify(w).includes("com.adobe.target"),
+          [
+            ...(edgeCall.response.body.errors ?? []),
+            ...(edgeCall.response.body.warnings ?? []),
+          ].filter((entry) =>
+            JSON.stringify(entry).includes("com.adobe.target"),
           ),
-          "Live Adobe Target warnings in Edge response",
+          `Live Adobe Target errors/warnings in Edge response${edgeHint ? ` (Edge cluster: ${edgeHint})` : ""}`,
         ).toEqual([]);
         expect(edgeCall.request.body.xdm?.identityMap?.ECID?.[0]?.id).toBe(
           targetEcid,
@@ -710,6 +716,7 @@ describe("Migration (Web SDK ↔ At.js mixed-mode)", () => {
           .filter(({ type }) => type === "personalization:decisions")
           .flatMap(({ payload }) => payload)
           .find(({ scope }) => scope === MIGRATION_LOCATION);
+        expect(proposition).toBeDefined();
         expect(proposition.items[0].data.content).toBe(
           getProfileContent(favoriteColor),
         );

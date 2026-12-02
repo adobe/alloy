@@ -110,7 +110,7 @@ describe("Send event command", () => {
       orgId: "5BFE274A5F6980A50A495C08@AdobeOrg",
       datastreamId: "BOGUS",
       edgeDomain: "edge.adobedc.net",
-      edgeBasePath: "ee-pre-prd",
+      edgeBasePath: "ee",
     });
 
     await expect(alloy("sendEvent")).rejects.toThrow(

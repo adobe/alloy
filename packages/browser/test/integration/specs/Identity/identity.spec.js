@@ -556,7 +556,7 @@ describe("C5594872: An expired adobe_mc query string parameter is not used", () 
       orgId: "5BFE274A5F6980A50A495C08@AdobeOrg",
       datastreamId: "bc1a10e0-aee4-4e0e-ac5b-cdbb9abbec83",
       edgeDomain: "edge.adobedc.net",
-      edgeBasePath: "ee-pre-prd",
+      edgeBasePath: "ee",
     };
 
     await withTemporaryUrl(async ({ applyUrl, currentHref }) => {
