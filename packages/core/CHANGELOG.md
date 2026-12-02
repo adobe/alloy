@@ -1,5 +1,11 @@
 # @adobe/alloy-core
 
+## 1.5.0-beta.2
+
+### Patch Changes
+
+- [#1650](https://github.com/adobe/alloy/pull/1650) [`c28fa49`](https://github.com/adobe/alloy/commit/c28fa4975db6454df11e44e3e7b6dae1e3500fb9) Thanks [@carterworks](https://github.com/carterworks)! - Eliminate the legacy `__VERSION__` build-time placeholder across all packages and emit static version modules into published `dist/` output. `@adobe/alloy-core`, `@adobe/alloy`, `@adobe/alloy-node`, and the Tags extension always report real semver versions, and downstream bundlers such as Rollup no longer require `@rollup/plugin-json` to consume `@adobe/alloy` or `@adobe/alloy-core`.
+
 ## 1.5.0-beta.1
 
 ### Minor Changes

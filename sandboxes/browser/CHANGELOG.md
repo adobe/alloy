@@ -1,5 +1,13 @@
 # @adobe/alloy-sandbox-browser
 
+## 0.1.12-beta.2
+
+### Patch Changes
+
+- Updated dependencies [[`c28fa49`](https://github.com/adobe/alloy/commit/c28fa4975db6454df11e44e3e7b6dae1e3500fb9)]:
+  - @adobe/alloy-core@1.5.0-beta.2
+  - @adobe/alloy@2.38.0-beta.2
+
 ## 0.1.12-beta.1
 
 ### Patch Changes

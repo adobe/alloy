@@ -1,5 +1,12 @@
 # @adobe/alloy-sandbox-node
 
+## 0.0.9-beta.2
+
+### Patch Changes
+
+- Updated dependencies [[`c28fa49`](https://github.com/adobe/alloy/commit/c28fa4975db6454df11e44e3e7b6dae1e3500fb9)]:
+  - @adobe/alloy-node@0.2.4-beta.2
+
 ## 0.0.9-beta.1
 
 ### Patch Changes
