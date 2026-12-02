@@ -79,19 +79,18 @@ describe("Setting edgeDomain to CNAME", () => {
       orgId: "5BFE274A5F6980A50A495C08@AdobeOrg",
       datastreamId: "bc1a10e0-aee4-4e0e-ac5b-cdbb9abbec83",
       edgeDomain: FIRST_PARTY_DOMAIN,
-      edgeBasePath: "ee-pre-prd",
+      edgeBasePath: "ee",
       thirdPartyCookiesEnabled: true,
     });
     await alloy("sendEvent");
     await alloy("sendEvent");
 
-    const calls = await networkRecorder.findCalls(
-      /\/ee-pre-prd\/.*v1\/interact/,
-      { minCalls: 2 },
-    );
+    const calls = await networkRecorder.findCalls(/\/ee\/.*v1\/interact/, {
+      minCalls: 2,
+    });
     expect(calls).toHaveLength(2);
     expect(calls[0].request.url).toMatch(
-      /^https:\/\/adobedc\.demdex\.net\/ee-pre-prd\/v1\/interact/,
+      /^https:\/\/adobedc\.demdex\.net\/ee\/v1\/interact/,
     );
     expect(getIdentityCookie(calls[0])).toBeDefined();
     expect(calls[1].request.url).toContain(FIRST_PARTY_DOMAIN);
