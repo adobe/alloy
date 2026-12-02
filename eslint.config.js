@@ -10,6 +10,7 @@ OF ANY KIND, either express or implied. See the License for the specific languag
 governing permissions and limitations under the License.
 */
 
+import fs from "fs";
 import pluginJs from "@eslint/js";
 import vitest from "@vitest/eslint-plugin";
 import compatPlugin from "eslint-plugin-compat";
@@ -20,13 +21,17 @@ import jsxA11y from "eslint-plugin-jsx-a11y";
 import unusedImports from "eslint-plugin-unused-imports";
 import testingLibrary from "eslint-plugin-testing-library";
 import { defineConfig, globalIgnores } from "eslint/config";
-import { glob } from "glob";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 // eslint-disable-next-line import/extensions
 import license from "./scripts/eslint/licenseRule.js";
 
-const allComponentPaths = glob.sync("packages/core/src/components/*/");
+const allComponentPaths = fs
+  .readdirSync(new URL("./packages/core/src/components", import.meta.url), {
+    withFileTypes: true,
+  })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => `packages/core/src/components/${entry.name}`);
 
 const sharedIgnores = [
   "sandboxes/browser/**",
@@ -489,9 +494,6 @@ export default defineConfig([
       parserOptions: {
         ecmaFeatures: {
           jsx: true,
-        },
-        babelOptions: {
-          presets: ["@babel/preset-react"],
         },
       },
       globals: {

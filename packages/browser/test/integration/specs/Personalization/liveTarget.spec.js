@@ -17,8 +17,22 @@ const config = {
   orgId: "5BFE274A5F6980A50A495C08@AdobeOrg",
   datastreamId: "bc1a10e0-aee4-4e0e-ac5b-cdbb9abbec83",
   edgeDomain: "edge.adobedc.net",
-  edgeBasePath: "ee-pre-prd",
+  edgeBasePath: "ee",
   debugEnabled: true,
+};
+
+const expectNoTargetEdgeIssues = (responseBody) => {
+  const edgeHint = responseBody?.handle
+    ?.find((h) => h.type === "locationHint:result")
+    ?.payload?.find((p) => p.scope === "EdgeNetwork")?.hint;
+  const issues = [
+    ...(responseBody?.errors ?? []),
+    ...(responseBody?.warnings ?? []),
+  ].filter((entry) => JSON.stringify(entry).includes("com.adobe.target"));
+  expect(
+    issues,
+    `Live Adobe Target errors/warnings in Edge response${edgeHint ? ` (Edge cluster: ${edgeHint})` : ""}`,
+  ).toEqual([]);
 };
 
 const withEdgeHeaders = async (run) => {
@@ -30,7 +44,7 @@ const withEdgeHeaders = async (run) => {
   const onRequest = ({ requestId, request }) => {
     if (
       request.method === "POST" &&
-      /^https:\/\/(?:adobedc\.demdex\.net|edge\.adobedc\.net)\/ee-pre-prd\/(?:[^/]+\/)?v1\/interact\?/.test(
+      /^https:\/\/(?:adobedc\.demdex\.net|edge\.adobedc\.net)\/ee\/(?:[^/]+\/)?v1\/interact\?/.test(
         request.url,
       )
     ) {
@@ -87,16 +101,13 @@ const withEdgeHeaders = async (run) => {
       expect(headers["sec-ch-ua"]).toBeTruthy();
       expect(headers["sec-ch-ua-mobile"]).toBeTruthy();
       expect(headers["sec-ch-ua-platform"]).toBeTruthy();
-      const responseBody =
-        call.status === 207
-          ? JSON.parse(
-              (
-                await session.send("Network.getResponseBody", {
-                  requestId: call.requestId,
-                })
-              ).body,
-            )
-          : {};
+      const responseBody = JSON.parse(
+        (
+          await session.send("Network.getResponseBody", {
+            requestId: call.requestId,
+          })
+        ).body,
+      );
       return { requestBody: JSON.parse(call.request.postData), responseBody };
     });
   } finally {
@@ -136,12 +147,7 @@ test("C3272624: profile attribute qualifies for an offer", async ({
     });
     expect(calls.length).toBeGreaterThanOrEqual(1);
     expect([200, 207]).toContain(calls[0].response.status);
-    expect(
-      (calls[0].response.body.warnings ?? []).filter((w) =>
-        JSON.stringify(w).includes("com.adobe.target"),
-      ),
-      "Live Adobe Target warnings in Edge response",
-    ).toEqual([]);
+    expectNoTargetEdgeIssues(calls[0].response.body);
     expect(calls).toHaveLength(2);
     expect([200, 207]).toContain(calls[1].response.status);
     expect(
@@ -169,6 +175,9 @@ test("C3272624: profile attribute qualifies for an offer", async ({
       retries: 40,
       minCalls: 3,
     });
+    expect(allCalls.length).toBeGreaterThanOrEqual(3);
+    expect([200, 207]).toContain(allCalls[2].response.status);
+    expectNoTargetEdgeIssues(allCalls[2].response.body);
     const shirtsEvent = allCalls[2].request.body.events[0];
     expect(shirtsEvent.query?.personalization?.decisionScopes).toContain(
       "__view__",
@@ -214,12 +223,9 @@ experiences.forEach(([index, name, content]) => {
       decisionScopes: ["Happy-mbox"],
     });
     const edgeCall = await networkRecorder.findCall(/v1\/interact/);
-    expect(
-      (edgeCall?.response.body.warnings ?? []).filter((w) =>
-        JSON.stringify(w).includes("com.adobe.target"),
-      ),
-      "Live Adobe Target warnings in Edge response",
-    ).toEqual([]);
+    expect(edgeCall).toBeDefined();
+    expect([200, 207]).toContain(edgeCall.response.status);
+    expectNoTargetEdgeIssues(edgeCall.response.body);
     expect(
       result.propositions.find((p) => p.scope === "Happy-mbox")?.items[0]?.data
         ?.content,
@@ -256,12 +262,7 @@ test("C8631577: high entropy browser hints qualify for an experience", async ({
       decisionScopes: ["64BitClientHint"],
     });
     const { requestBody, responseBody } = await captureCall();
-    expect(
-      (responseBody.warnings ?? []).filter((w) =>
-        JSON.stringify(w).includes("com.adobe.target"),
-      ),
-      "Live Adobe Target warnings in Edge response",
-    ).toEqual([]);
+    expectNoTargetEdgeIssues(responseBody);
     const hints =
       requestBody.events[0].xdm.environment.browserDetails.userAgentClientHints;
     const nativeHints = await navigator.userAgentData.getHighEntropyValues([

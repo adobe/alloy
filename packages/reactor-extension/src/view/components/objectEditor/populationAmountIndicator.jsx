@@ -11,7 +11,6 @@ governing permissions and limitations under the License.
 */
 
 import PropTypes from "prop-types";
-import classNames from "classnames";
 import { style } from "@react-spectrum/s2/style" with { type: "macro" };
 import { FULL, PARTIAL, EMPTY, BLANK } from "./constants/populationAmount";
 
@@ -35,7 +34,10 @@ const DASH_ARRAY_BY_POPULATION_AMOUNT = {
 
 const PopulationAmountIndicator = ({ className, populationAmount }) => {
   return populationAmount && populationAmount !== BLANK ? (
-    <svg viewBox="0 0 42 42" className={classNames(SIZE_STYLE, className)}>
+    <svg
+      viewBox="0 0 42 42"
+      className={[SIZE_STYLE, className].filter(Boolean).join(" ")}
+    >
       <circle
         className={BASE_RING_STYLE}
         cx="21"

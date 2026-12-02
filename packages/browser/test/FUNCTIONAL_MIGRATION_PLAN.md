@@ -27,8 +27,8 @@ Each ported test keeps its TestRail case ID as the title prefix (for example
 
 Most tests are hermetic and use MSW fixtures. Tests that depend on behavior only
 Experience Edge or Target can produce leave the request unhandled; the worker
-uses `onUnhandledRequest: "bypass"`, so they reach the real edge (mostly the
-`ee-pre-prd` base path) and need network access. Each one carries a comment
+uses `onUnhandledRequest: "bypass"`, so they reach the real edge (the
+production `ee` base path) and need network access. Each one carries a comment
 explaining why it is live. They are in:
 
 - `specs/Command Logic/sendEventCommand.spec.js` (C13819)

@@ -10,9 +10,13 @@ OF ANY KIND, either express or implied. See the License for the specific languag
 governing permissions and limitations under the License.
 */
 
-import escapeStringRegexp from "escape-string-regexp";
 import fetchFromPlatform from "./fetchFromPlatform";
 import UserReportableError from "../errors/userReportableError";
+
+const escapeRegExp = (str) =>
+  typeof RegExp.escape === "function"
+    ? RegExp.escape(str)
+    : str.replace(/[|\\{}()[\]^$+*?.]/g, "\\$&").replace(/-/g, "\\x2d");
 
 const metaClass = encodeURIComponent(
   "https://ns.adobe.com/xdm/context/experienceevent",
@@ -37,7 +41,7 @@ export default async ({
   if (search) {
     // We escape regex special characters because ~ in the querystring
     // searches by regex and we don't want to search by regex.
-    params.append("property", `title~${escapeStringRegexp(search)}`);
+    params.append("property", `title~${escapeRegExp(search)}`);
   }
 
   if (start) {

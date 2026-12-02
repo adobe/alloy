@@ -11,7 +11,6 @@ governing permissions and limitations under the License.
 */
 
 import PropTypes from "prop-types";
-import classNames from "classnames";
 import {
   style,
   iconStyle,
@@ -48,7 +47,7 @@ const XdmTreeNodeTitle = (props) => {
     <div
       data-test-id="xdmTreeNodeTitle"
       data-node-id={id}
-      className={classNames(
+      className={[
         "XdmTreeNodeTitle",
         style({
           display: "flex",
@@ -56,7 +55,9 @@ const XdmTreeNodeTitle = (props) => {
           gap: 8,
         }),
         TEXT_COLOR_STYLES[Boolean(error)],
-      )}
+      ]
+        .filter(Boolean)
+        .join(" ")}
       style={{ "--xdm-tree-node-title-gray-500": GRAY_500 }}
     >
       {error && (
@@ -101,10 +102,12 @@ const XdmTreeNodeTitle = (props) => {
         </div>
       )}
       <span
-        className={classNames(
+        className={[
           "XdmTreeNodeTitle-type",
           TYPE_TEXT_COLOR_STYLES[Boolean(error)],
-        )}
+        ]
+          .filter(Boolean)
+          .join(" ")}
       >
         {type.split("-")[0]}
       </span>

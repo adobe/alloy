@@ -1,4 +1,4 @@
-import minimist from "minimist";
+import { parseArgs } from "util";
 import { fileURLToPath } from "url";
 import path from "path";
 
@@ -9,4 +9,10 @@ export const inputDir = path.join(__dirname, "../../src");
 export const tempDir = path.join(__dirname, "../../temp");
 export const outputDir = path.join(__dirname, "../../dist");
 
-export const { watch } = minimist(process.argv.slice(2));
+const { values } = parseArgs({
+  args: process.argv.slice(2),
+  options: { watch: { type: "boolean", default: false } },
+  strict: false,
+});
+
+export const watch = values.watch;
