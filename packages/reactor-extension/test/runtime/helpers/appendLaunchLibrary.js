@@ -16,6 +16,7 @@ import engineSource, {
   version as turbineVersion,
 } from "virtual:reactor-turbine-engine";
 /* eslint-enable import/no-unresolved */
+import { version as extensionVersion } from "../../../package.json";
 import { isDefaultComponent } from "../../../src/view/utils/alloyComponents.mjs";
 import { monitor } from "./commandMonitor.js";
 
@@ -143,6 +144,16 @@ const addModule = (modules, referencePath) => {
   }
   if (referencePath === `${REFERENCE_PREFIX}${ALLOY_ENTRY}`) {
     modules[referencePath] = { script: evaluateAlloyBundle };
+    return;
+  }
+  // buildLib.mjs emits a static string literal here so package.json is not
+  // bundled into Turbine; mirror that instead of resolving ../../../package.json.
+  if (referencePath === `${REFERENCE_PREFIX}constants/extensionVersion.js`) {
+    modules[referencePath] = {
+      script(module) {
+        module.exports = extensionVersion;
+      },
+    };
     return;
   }
   const source = extensionSources[referencePath];
