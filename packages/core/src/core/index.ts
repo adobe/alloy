@@ -23,6 +23,7 @@ import createComponentRegistry from "./createComponentRegistry.js";
 import injectSendNetworkRequest from "./network/injectSendNetworkRequest.js";
 import injectExtractEdgeInfo from "./edgeNetwork/injectExtractEdgeInfo.js";
 import createIdentity from "./identity/createIdentity.js";
+import createPersistentIdentity from "./identity/createPersistentIdentity.js";
 import createConsent from "./consent/createConsent.js";
 import createConsentStateMachine from "./consent/createConsentStateMachine.js";
 import createEvent from "./createEvent.js";
@@ -209,6 +210,7 @@ export const createExecuteCommand = ({
 
     const identity = createIdentity({ config, logger, loggingCookieJar });
     identity.initialize();
+    const persistentIdentity = createPersistentIdentity();
 
     const eventManager = createEventManager({
       config,
@@ -234,6 +236,7 @@ export const createExecuteCommand = ({
           componentRegistry,
           consent,
           identity,
+          persistentIdentity,
           eventManager,
           fireReferrerHideableImage,
           logger: componentLogger,

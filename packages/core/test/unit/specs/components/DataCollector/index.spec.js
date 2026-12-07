@@ -12,6 +12,7 @@ governing permissions and limitations under the License.
 import { vi, beforeEach, describe, it, expect } from "vitest";
 import createDataCollector from "../../../../../src/components/DataCollector/index.js";
 import { noop } from "../../../../../src/utils/index.js";
+import createPersistentIdentity from "../../../../../src/core/identity/createPersistentIdentity.js";
 
 describe("Event Command", () => {
   let event;
@@ -44,6 +45,7 @@ describe("Event Command", () => {
     const dataCollector = createDataCollector({
       eventManager,
       logger,
+      persistentIdentity: createPersistentIdentity(),
     });
     sendEventCommand = dataCollector.commands.sendEvent;
   });

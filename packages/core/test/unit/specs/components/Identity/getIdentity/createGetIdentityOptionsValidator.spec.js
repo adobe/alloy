@@ -48,15 +48,10 @@ describe("Identity::getIdentityOptionsValidator", () => {
         `'namespaces': Expected array values to be unique, but got ["ECID","ECID"].`,
       ),
     );
-    expect(() => {
-      thirdPartyValidator({
-        namespaces: ["ACD"],
-      });
-    }).toThrow(
-      new Error(
-        `'namespaces[0]': Expected one of these values: ["ECID","CORE"], but got "ACD".`,
-      ),
-    );
+    expect(thirdPartyValidator({ namespaces: ["ACD"] })).toEqual({
+      namespaces: ["ACD"],
+    });
+    expect(() => thirdPartyValidator({ namespaces: [""] })).toThrow();
   });
   it("should return valid options when no options are passed", () => {
     expect(() => {
@@ -110,5 +105,14 @@ describe("Identity::getIdentityOptionsValidator", () => {
         namespaces: ["CORE"],
       });
     }).not.toThrow();
+  });
+  it("allows stored CORE without third party cookies", () => {
+    const validator = createGetIdentityOptionsValidator({
+      thirdPartyCookiesEnabled: false,
+      hasStoredNamespace: (namespace) => namespace === "CORE",
+    });
+    expect(validator({ namespaces: ["CORE", "CRMID"] })).toEqual({
+      namespaces: ["CORE", "CRMID"],
+    });
   });
 });

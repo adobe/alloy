@@ -38,6 +38,7 @@ export default ({
 }: ValidateUserEventOptionsOptions): SendEventCommandOptions => {
   const eventOptionsValidator = objectOf({
     type: string(),
+    identityMapMode: enumOf("replace", "merge", "ignoreDefaults"),
     xdm: objectOf({
       eventType: string(),
       identityMap: validateIdentityMap,

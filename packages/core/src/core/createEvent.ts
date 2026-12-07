@@ -17,6 +17,8 @@ import {
   deduplicateArray,
 } from "../utils/index.js";
 import type { Event, OnBeforeEventSend } from "./types.js";
+import clone from "../utils/clone.js";
+import type { IdentityMap } from "./identity/createPersistentIdentity.js";
 
 type Content = Record<string, unknown>;
 
@@ -48,6 +50,7 @@ export default (): Event => {
   const createdAt = Date.now();
   let userXdm: EventXdm | undefined;
   let userData: Content | undefined;
+  let resolvedIdentityMap: IdentityMap | undefined;
   let documentMayUnload = false;
   let isFinalized = false;
   let shouldSendEvent = true;
@@ -66,9 +69,17 @@ export default (): Event => {
     },
     getContent() {
       const currentContent: Content = JSON.parse(JSON.stringify(content));
+      if (isFinalized && resolvedIdentityMap) {
+        return currentContent;
+      }
 
       if (userXdm) {
         deepAssign(currentContent, { xdm: userXdm });
+      }
+      if (resolvedIdentityMap && !isFinalized) {
+        const xdm = (currentContent.xdm || {}) as EventXdm;
+        xdm.identityMap = clone(resolvedIdentityMap);
+        currentContent.xdm = xdm;
       }
 
       if (userData) {
@@ -84,6 +95,10 @@ export default (): Event => {
     setUserData(value) {
       throwIfEventFinalized("setUserData");
       userData = value;
+    },
+    setResolvedIdentityMap(value) {
+      throwIfEventFinalized("setResolvedIdentityMap");
+      resolvedIdentityMap = clone(value);
     },
     mergeXdm(xdm) {
       throwIfEventFinalized("mergeXdm");
@@ -131,6 +146,10 @@ export default (): Event => {
       );
       if (userXdm) {
         this.mergeXdm(userXdm);
+      }
+      if (resolvedIdentityMap) {
+        content.xdm = content.xdm || {};
+        content.xdm.identityMap = clone(resolvedIdentityMap);
       }
       if (newPropositions.length > 0) {
         // Non-empty propositions imply content.xdm was merged above with this path.

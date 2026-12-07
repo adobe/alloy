@@ -94,6 +94,53 @@ describe("identityMap in automatic display notifications", () => {
     };
   });
 
+  ["none", "overlapping", "disjoint"].forEach((variant) => {
+    test(`automatic display excludes persistent identities with ${variant} explicit namespaces`, async ({
+      worker,
+      alloy,
+      networkRecorder,
+    }) => {
+      worker.use(createPersonalizationHandler());
+      await alloy("configure", alloyConfig);
+      await alloy("setIdentity", {
+        namespace: "CRMID",
+        identities: [{ id: "persistent", primaryPriority: 1 }],
+        onEventConflict: "merge",
+      });
+      const explicitMap =
+        variant === "none"
+          ? undefined
+          : {
+              [variant === "overlapping" ? "CRMID" : "EMAIL"]: [
+                { id: "explicit", primary: true },
+              ],
+            };
+      await alloy("sendEvent", {
+        renderDecisions: true,
+        identityMapMode: "merge",
+        xdm: {
+          eventType: "test.persistent",
+          ...(explicitMap ? { identityMap: explicitMap } : {}),
+        },
+      });
+      const calls = await networkRecorder.findCalls(/v1\/interact/, {
+        minCalls: 2,
+        retries: 30,
+        delayMs: 100,
+      });
+      const events = calls.flatMap((call) => call.request.body.events);
+      const outgoing = events.find(
+        ({ xdm }) => xdm.eventType === "test.persistent",
+      );
+      expect(outgoing.xdm.identityMap.CRMID[0].id).toBe("persistent");
+      const display = events.find(
+        ({ xdm }) => xdm.eventType === "decisioning.propositionDisplay",
+      );
+      expect(display).toBeDefined();
+      expect(display.xdm.identityMap).toEqual(explicitMap);
+    });
+  });
+
   test("display notifications include identityMap from the originating sendEvent", async ({
     worker,
     alloy,

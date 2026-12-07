@@ -24,16 +24,20 @@ import {
   LOGGED_OUT,
 } from "../constants/identityMapAuthenticatedState.js";
 
+export const identityEntrySchema = {
+  authenticatedState: enumOf(AMBIGUOUS, AUTHENTICATED, LOGGED_OUT),
+  id: string(),
+  namespace: objectOf({
+    code: string(),
+  }).noUnknownFields(),
+  xid: string(),
+};
+
 export default mapOfValues(
   arrayOf(
     objectOf({
-      authenticatedState: enumOf(AMBIGUOUS, AUTHENTICATED, LOGGED_OUT),
-      id: string(),
-      namespace: objectOf({
-        code: string(),
-      }).noUnknownFields(),
+      ...identityEntrySchema,
       primary: boolean(),
-      xid: string(),
     }).noUnknownFields(),
   ).required(),
 );

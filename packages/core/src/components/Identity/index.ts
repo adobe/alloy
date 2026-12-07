@@ -46,6 +46,7 @@ const createIdentity = ({
   apexDomain,
   getBrowser,
   identity,
+  persistentIdentity,
   platformServices,
 }: ComponentTools) => {
   const {
@@ -126,6 +127,8 @@ const createIdentity = ({
   });
   const getIdentityOptionsValidator = createGetIdentityOptionsValidator({
     thirdPartyCookiesEnabled,
+    hasStoredNamespace: (namespace) =>
+      persistentIdentity.snapshot().has(namespace),
   });
   const addEcidQueryToPayload = injectAddEcidQueryToPayload({
     thirdPartyCookiesEnabled,
@@ -145,6 +148,7 @@ const createIdentity = ({
     logger,
     config,
     getIdentityOptionsValidator,
+    persistentIdentity,
   });
 };
 

@@ -16,6 +16,8 @@ import { deepAssign } from "../../utils/index.js";
 import type {
   ApplyResponseOptions,
   ComponentTools,
+  IdentityMap,
+  IdentityMapMode,
   SendEventOptions,
 } from "../../core/types.js";
 
@@ -29,6 +31,7 @@ export interface SendEventCommandOptions extends SendEventOptions {
   /** @deprecated Use `edgeConfigOverrides` instead. */
   datasetId?: string;
   advertising?: { handleAdvertisingData?: string };
+  identityMapMode?: IdentityMapMode;
 }
 
 /** The validated options of the `applyResponse` command. */
@@ -36,12 +39,13 @@ export type ApplyResponseCommandOptions = ApplyResponseOptions;
 
 export type DataCollectorOptions = Pick<
   ComponentTools,
-  "eventManager" | "logger"
+  "eventManager" | "logger" | "persistentIdentity"
 >;
 
 const createDataCollector = ({
   eventManager,
   logger,
+  persistentIdentity,
 }: DataCollectorOptions) => {
   return {
     commands: {
@@ -59,6 +63,7 @@ const createDataCollector = ({
             mergeId,
             datasetId,
             edgeConfigOverrides,
+            identityMapMode,
             ...eventManagerOptions
           } = options;
           const event = eventManager.createEvent();
@@ -68,6 +73,13 @@ const createDataCollector = ({
           }
 
           event.setUserXdm(xdm);
+          const identityMap = persistentIdentity.resolve(
+            xdm?.identityMap as IdentityMap | undefined,
+            identityMapMode,
+          );
+          if (identityMap !== undefined) {
+            event.setResolvedIdentityMap(identityMap);
+          }
           event.setUserData(data);
 
           if (type) {

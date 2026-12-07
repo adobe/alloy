@@ -47,6 +47,8 @@ const COMMAND_NAMES = [
   "sendEvent",
   "applyResponse",
   "getIdentity",
+  "setIdentity",
+  "resetIdentity",
   "appendIdentityToUrl",
   "getLibraryInfo",
   "setConsent",
