@@ -24,8 +24,9 @@ import InstanceNamePicker from "../components/instanceNamePicker";
 export default function instancePicker({ name, onInstanceChange }) {
   const form = {
     getInitialValues({ initInfo }) {
-      const { [name]: value = initInfo.extensionSettings.instances[0].name } =
-        initInfo.settings || {};
+      const {
+        [name]: value = initInfo.extensionSettings?.instances?.[0]?.name,
+      } = initInfo.settings || {};
       return { [name]: value };
     },
     getSettings({ values }) {

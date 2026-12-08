@@ -134,7 +134,7 @@ const setIdentityForm = form(
       dataElementDescription:
         "Provide a data element that resolves to replace, merge, or error.",
       description:
-        "Applies only when Send event uses merge mode. Merging identities can link different people or cause ingestion conflicts. Reset stored identities before switching accounts.",
+        "Applies only when an event package includes an identity map and uses merge mode. Merging identities can link different people or cause ingestion conflicts. Reset stored identities before switching accounts.",
       items: [
         { value: "replace", label: "Replace with the event's namespace" },
         { value: "merge", label: "Merge identity arrays" },

@@ -9,3 +9,7 @@ For documentation on how to use the extension, please see the [user documentatio
 For documentation on how to contribute to the extension, please see the [developer documentation](https://github.com/adobe/reactor-extension-alloy/wiki).
 
 Run the extension's unit, integration, and runtime tests from the repository root with `pnpm run test:extension`.
+
+## Sandbox initialization
+
+Action views can open with missing or empty instance configuration; the instance picker remains empty and no default SDK instance is created. To test instance selection, add an `instances` array such as `[{"name": "alloy"}, {"name": "secondaryAlloy"}]` to `extensionSettings` in the sandbox's Init JSON. The sandbox saves this initialization separately for each action.

@@ -26,6 +26,16 @@ describe("Set identity action", () => {
   });
   afterEach(() => cleanup());
 
+  it.each([{}, { instances: [] }])(
+    "loads without configured sandbox instances %j",
+    async (extensionSettings) => {
+      const settings = { namespace: "CRMID", identities: [] };
+      await driver.init({ extensionSettings, settings });
+      await driver.expectValidate().toBe(true);
+      await driver.expectSettings().toEqual(settings);
+    },
+  );
+
   it("edits namespace entries, priorities, and conflict policy", async () => {
     await driver.init({ extensionSettings });
     await field(view.getByTestId("namespaceTextField")).fill("CRMID");

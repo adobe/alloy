@@ -27,12 +27,6 @@ const resetIdentityForm = form(
           rule(
             (values, ctx) =>
               parentOf(ctx).namespacesInputMethod !== "form" ||
-              values.length > 0,
-            "Leave a namespace field blank to reset all application identities; an empty namespace array is not allowed.",
-          ),
-          rule(
-            (values, ctx) =>
-              parentOf(ctx).namespacesInputMethod !== "form" ||
               new Set(values.filter(Boolean)).size ===
                 values.filter(Boolean).length,
             "Duplicate namespaces are not allowed.",
@@ -47,8 +41,10 @@ const resetIdentityForm = form(
       name: "namespaces",
       label: "Namespaces",
       singularLabel: "Namespace",
+      isRequired: true,
+      allOptionLabel: "Reset all.",
       description:
-        "Leave blank to remove all application-supplied identities, priorities, and policies. ECID and its cookies/cache are preserved. This is not a complete logout or server-side identity deletion.",
+        "Remove selected namespaces or all application-supplied identities, priorities, and policies. ECID and its cookies/cache are preserved. This is not a complete logout or server-side identity deletion.",
       dataElementDescription:
         "Provide a non-empty array of unique, non-empty namespace strings. ECID cannot be reset.",
       validationSchema: rule(

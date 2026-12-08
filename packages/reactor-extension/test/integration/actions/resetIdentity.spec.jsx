@@ -12,23 +12,61 @@ governing permissions and limitations under the License.
 
 import { afterEach, beforeEach, describe, it } from "vitest";
 import useView from "../helpers/useView";
+import field from "../helpers/field";
 import ResetIdentityView from "../../../src/view/actions/resetIdentityView";
 
 describe("Reset identity action", () => {
   const extensionSettings = { instances: [{ name: "alloy" }] };
   let driver;
+  let view;
   let cleanup;
 
   beforeEach(async () => {
-    ({ driver, cleanup } = await useView(ResetIdentityView));
+    ({ view, driver, cleanup } = await useView(ResetIdentityView));
   });
   afterEach(() => cleanup());
 
   it("omits namespace selection to reset all application identities", async () => {
     await driver.init({ extensionSettings });
+    await field(view.getByTestId("namespacesAllOption")).expectChecked();
     await driver.expectValidate().toBe(true);
     await driver.expectSettings().toEqual({ instanceName: "alloy" });
   });
+
+  it("requires manual namespaces and explicitly removes all without saving hidden fields", async () => {
+    await driver.init({
+      extensionSettings,
+      settings: { namespaces: ["CRMID"] },
+    });
+    await field(view.getByTestId("namespacesFormOption")).expectChecked();
+    await field(view.getByTestId("namespaces0Field")).fill("");
+    await driver.expectValidate().toBe(false);
+    await field(view.getByTestId("namespacesAllOption")).click();
+    await driver.expectValidate().toBe(true);
+    await driver.expectSettings().toEqual({ instanceName: "alloy" });
+
+    await field(view.getByTestId("namespacesDataElementOption")).click();
+    await field(view.getByTestId("namespacesDataElementField")).fill(
+      "%namespaces%",
+    );
+    await driver.expectValidate().toBe(true);
+    await driver.expectSettings().toEqual({
+      instanceName: "alloy",
+      namespaces: "%namespaces%",
+    });
+    await field(view.getByTestId("namespacesAllOption")).click();
+    await driver.expectValidate().toBe(true);
+    await driver.expectSettings().toEqual({ instanceName: "alloy" });
+  });
+
+  it.each([{}, { instances: [] }])(
+    "loads without configured sandbox instances %j",
+    async (extensionSettings) => {
+      await driver.init({ extensionSettings });
+      await driver.expectValidate().toBe(true);
+      await driver.expectSettings().toEqual({});
+    },
+  );
 
   it.each([{ namespaces: ["CRMID", "EMAIL"] }, { namespaces: "%namespaces%" }])(
     "round-trips namespace selection %j",
@@ -42,6 +80,7 @@ describe("Reset identity action", () => {
 
   it.each([
     { namespaces: [] },
+    { namespaces: [""] },
     { namespaces: ["CRMID", "ECID"] },
     { namespaces: ["CRMID", "CRMID"] },
   ])("rejects reserved or duplicate namespaces %j", async ({ namespaces }) => {
