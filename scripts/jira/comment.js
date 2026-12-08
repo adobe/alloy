@@ -36,8 +36,14 @@ const STATE_PATTERN = /<!-- jira-sync-state (\{.*?\}) -->/;
  * @property {string[]} linked Tickets with a PR link to this PR.
  */
 
-/** @param {string} value */
-const escapeCell = (value) => value.replace(/\|/g, "\\|");
+/**
+ * Escapes text for a markdown table cell: backslashes first, then pipes, and
+ * line breaks become spaces.
+ * @param {string} value
+ * @returns {string}
+ */
+export const escapeTableCell = (value) =>
+  value.replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
 
 /**
  * @param {{ tickets: CommentTicket[], warnings: string[], notes: string[], state: CommentState }} content
@@ -51,8 +57,8 @@ export const renderComment = ({ tickets, warnings, notes, state }) => {
     lines.push("| Ticket | Status | Fix versions |", "| --- | --- | --- |");
     for (const ticket of tickets) {
       lines.push(
-        `| [${ticket.key}](${ticket.url}) | ${escapeCell(ticket.status)} | ${
-          escapeCell(ticket.fixVersions.join(", ")) || "–"
+        `| [${ticket.key}](${ticket.url}) | ${escapeTableCell(ticket.status)} | ${
+          escapeTableCell(ticket.fixVersions.join(", ")) || "–"
         } |`,
       );
     }

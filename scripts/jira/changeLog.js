@@ -12,6 +12,8 @@ governing permissions and limitations under the License.
 
 // @ts-check
 
+import { escapeTableCell } from "./comment.js";
+
 /**
  * Records every Jira write so the job log and job summary show what changed.
  */
@@ -57,7 +59,7 @@ export const createChangeLog = ({ log = console.log, dryRun = false } = {}) => {
     /** @returns {string} markdown for $GITHUB_STEP_SUMMARY */
     renderSummary() {
       const escape = (/** @type {string} */ value) =>
-        (value || "–").replace(/\|/g, "\\|");
+        escapeTableCell(value || "–");
       const lines = [`## Jira Sync${dryRun ? " (dry run)" : ""}`, ""];
       if (changes.length === 0) {
         lines.push("No Jira changes.");

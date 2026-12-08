@@ -11,7 +11,12 @@ governing permissions and limitations under the License.
 */
 
 import { describe, expect, it } from "vitest";
-import { COMMENT_MARKER, readCommentState, renderComment } from "./comment.js";
+import {
+  COMMENT_MARKER,
+  escapeTableCell,
+  readCommentState,
+  renderComment,
+} from "./comment.js";
 
 describe("renderComment", () => {
   it("lists tickets, notes, warnings, and state", () => {
@@ -72,5 +77,11 @@ describe("readCommentState", () => {
         '<!-- jira-sync-state {"linked":["PDCL-1","../x",5]} -->',
       ),
     ).toEqual({ linked: ["PDCL-1"] });
+  });
+});
+
+describe("escapeTableCell", () => {
+  it("escapes backslashes, pipes, and line breaks", () => {
+    expect(escapeTableCell("a\\|b|c\nd")).toBe("a\\\\\\|b\\|c d");
   });
 });
