@@ -42,7 +42,7 @@ import * as allRequiredComponents from "./components/requiredComponentCreators.j
 // on every bound handle returned by forRequest() (which is configured for
 // you). Kept in sync with core's required components (DataCollector,
 // Identity, LibraryInfo) — grows as Node picks up optional components.
-const COMMAND_NAMES = [
+const COMMAND_NAMES = /** @type {const} */ ([
   "setDebug",
   "sendEvent",
   "applyResponse",
@@ -52,20 +52,28 @@ const COMMAND_NAMES = [
   "appendIdentityToUrl",
   "getLibraryInfo",
   "setConsent",
-];
+]);
+
+/**
+ * @typedef {typeof COMMAND_NAMES[number]} CommandName
+ * @typedef {(options?: Record<string, unknown>) => Promise<any>} BoundCommand
+ * @typedef {Record<CommandName, BoundCommand>} BoundCommandMethods
+ */
 
 /**
  * @param {ExecuteCommand} executeCommand
- * @param {string[]} commandNames
- * @returns {Record<string, (options?: Record<string, unknown>) => Promise<any>>}
+ * @returns {BoundCommandMethods}
  */
-const bindCommandMethods = (executeCommand, commandNames) => {
-  /** @type {Record<string, (options?: Record<string, unknown>) => Promise<any>>} */
-  const methods = {};
-  commandNames.forEach((commandName) => {
-    methods[commandName] = (options) => executeCommand(commandName, options);
-  });
-  return methods;
+const bindCommandMethods = (executeCommand) => {
+  return /** @type {BoundCommandMethods} */ (
+    Object.fromEntries(
+      COMMAND_NAMES.map((commandName) => [
+        commandName,
+        /** @type {BoundCommand} */
+        (options) => executeCommand(commandName, options),
+      ]),
+    )
+  );
 };
 
 /**
@@ -153,11 +161,11 @@ const createNodeAlloy = ({
       sharedGetImsAccessToken,
     );
     requestExecuteCommand("configure", capturedConfig);
-    return bindCommandMethods(requestExecuteCommand, COMMAND_NAMES);
+    return bindCommandMethods(requestExecuteCommand);
   };
 
   return {
-    ...bindCommandMethods(executeCommand, COMMAND_NAMES),
+    ...bindCommandMethods(executeCommand),
     /** @param {Record<string, unknown>} options */
     configure(options) {
       if (options.defaultConsent === "pending") {

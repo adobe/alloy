@@ -1,0 +1,5 @@
+{
+  "extends": "../../jsconfig.json",
+  "include": ["./**/*.ts", "../../src/alloy-core.d.ts"],
+  "exclude": []
+}
