@@ -67,32 +67,6 @@ describe("planEvent", () => {
     ).toBe("none");
   });
 
-  it("syncs PRs linking an issue whose description changed", () => {
-    const issueEvent = (payload) =>
-      planEvent({ eventName: "issues", payload, readPrFile: noFile });
-    expect(
-      issueEvent({
-        action: "edited",
-        changes: { body: { from: "x" } },
-        issue: { number: 7 },
-      }),
-    ).toEqual({ command: "issue", number: 7 });
-    expect(
-      issueEvent({
-        action: "edited",
-        changes: { title: { from: "x" } },
-        issue: { number: 7 },
-      }).command,
-    ).toBe("none");
-    expect(
-      issueEvent({
-        action: "edited",
-        changes: { body: { from: "x" } },
-        issue: { number: 7, pull_request: {} },
-      }).command,
-    ).toBe("none");
-  });
-
   it("handles manual runs", () => {
     const dispatch = (inputs) =>
       planEvent({
@@ -108,9 +82,13 @@ describe("planEvent", () => {
     expect(dispatch({}).command).toBe("none");
   });
 
-  it("ignores other events", () => {
+  it("ignores non-workflow events", () => {
     expect(
       planEvent({ eventName: "push", payload: {}, readPrFile: noFile }).command,
+    ).toBe("none");
+    expect(
+      planEvent({ eventName: "issues", payload: {}, readPrFile: noFile })
+        .command,
     ).toBe("none");
   });
 });

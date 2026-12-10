@@ -26,11 +26,7 @@ import {
   MAIN_BRANCH,
 } from "./config.js";
 import { COMMENT_MARKER, readCommentState, renderComment } from "./comment.js";
-import {
-  browseUrl,
-  parseIssueDescription,
-  parsePullRequestDescription,
-} from "./links.js";
+import { browseUrl, parsePullRequestDescription } from "./links.js";
 import { PR_STATE, classifyPullRequest, deriveTicketStatus } from "./status.js";
 import {
   changeFixVersions,
@@ -75,48 +71,21 @@ export const isTrustedPullRequest = (pr, repository) =>
   TRUSTED_ASSOCIATIONS.includes(pr.author_association);
 
 /**
- * Keys of a PR's linked tickets: named directly, or through a linked issue's
- * description.
+ * Keys of a PR's linked tickets, named directly in its description.
  * @param {any} pr
  * @param {SyncContext} context
  * @param {Warn} warn
  * @returns {Promise<string[]>}
  */
 export const resolveLinkedTicketKeys = async (pr, context, warn) => {
-  const { github, repository, jiraHost, jiraBaseUrl } = context;
-  const links = parsePullRequestDescription(pr.body, {
-    repository,
-    jiraHost,
-  });
-  const keys = [...links.tickets];
-  for (const number of links.issues) {
-    const issue = await github.getIssue(number);
-    if (!issue) {
-      warn(`#${number} doesn't exist, so it links no tickets.`);
-      continue;
-    }
-    if (issue.pull_request) {
-      warn(
-        `#${number} is a pull request, not an issue, so it links no tickets.`,
-      );
-      continue;
-    }
-    const issueKeys = parseIssueDescription(issue.body, { jiraHost });
-    if (issueKeys.length === 0) {
-      warn(
-        `Issue #${number} has no Jira link in its description, so it links no tickets.`,
-      );
-    }
-    keys.push(...issueKeys);
-  }
+  const { jiraHost, jiraBaseUrl } = context;
+  const links = parsePullRequestDescription(pr.body, { jiraHost });
   for (const key of links.mentioned) {
-    if (!keys.includes(key)) {
-      warn(
-        `${key} is mentioned without a closing keyword, so it isn't linked. To link it, write \`Fixes ${browseUrl(key, jiraBaseUrl)}\`.`,
-      );
-    }
+    warn(
+      `${key} is mentioned without a closing keyword, so it isn't linked. To link it, write \`Fixes ${browseUrl(key, jiraBaseUrl)}\`.`,
+    );
   }
-  return [...new Set(keys)];
+  return links.tickets;
 };
 
 /**
@@ -189,7 +158,7 @@ const findSyncComment = async (github, number) => {
 };
 
 const LINK_HELP =
-  "Link a ticket in the PR description with a closing keyword and a Jira link, for example `Fixes https://jira.corp.adobe.com/browse/PDCL-12345`, or close a GitHub issue whose description links the ticket (`Fixes #123`). PRs from forks need a member to add the ticket.";
+  "Link a ticket in the PR description with a closing keyword and a Jira link, for example `Fixes https://jira.corp.adobe.com/browse/PDCL-12345`. PRs from forks need a member to add the ticket to the PR description.";
 
 /**
  * @param {any} pr
@@ -197,7 +166,7 @@ const LINK_HELP =
  * @returns {Promise<{ usable: string[], linked: string[] }>}
  */
 const syncLinkedTickets = async (pr, context) => {
-  const { github, jira, changeLog, repository, jiraBaseUrl } = context;
+  const { github, jira, changeLog, repository } = context;
   /** @type {string[]} */
   const warnings = [];
   /** @type {Warn} */
@@ -286,12 +255,6 @@ const syncLinkedTickets = async (pr, context) => {
 
   if (linkedKeys.length > 0 || warnings.length > 0 || comment) {
     const body = renderComment({
-      tickets: tickets.map((ticket) => ({
-        key: ticket.key,
-        url: browseUrl(ticket.key, jiraBaseUrl),
-        status: ticket.status,
-        fixVersions: ticket.fixVersions,
-      })),
       warnings,
       notes,
       state: { linked: linkedState },
@@ -349,7 +312,7 @@ export const syncPullRequest = async (number, context) => {
       return await postCheck(
         "success",
         `Linked to ${usable.join(", ")}`,
-        "See the Jira Sync comment on the PR for ticket details.",
+        "See the Jira Sync comment on the PR for warnings.",
       );
     }
     return await postCheck(

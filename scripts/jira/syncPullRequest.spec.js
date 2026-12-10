@@ -23,16 +23,8 @@ import {
 
 const PR_URL = "https://github.com/adobe/alloy/pull/100";
 
-const setup = ({
-  pulls,
-  tickets,
-  issues,
-  files,
-  contents,
-  comments,
-  versions,
-}) => {
-  const github = createFakeGithub({ pulls, issues, files, contents, comments });
+const setup = ({ pulls, tickets, files, contents, comments, versions }) => {
+  const github = createFakeGithub({ pulls, files, contents, comments });
   const jira = createFakeJira({ tickets, versions });
   const context = createTestContext({ github, jira });
   return { github, jira, context };
@@ -78,7 +70,8 @@ describe("syncPullRequest", () => {
       conclusion: "success",
     });
     const [comment] = github.comments(100);
-    expect(comment.body).toContain("| Review |");
+    expect(comment.body).toContain("Updated by Jira Sync");
+    expect(comment.body).not.toContain("| Ticket | Status | Fix versions |");
     expect(readCommentState(comment.body)).toEqual({ linked: ["PDCL-1"] });
     expect(context.changeLog.changes.map((c) => c.change)).toEqual([
       "PR link",
@@ -261,17 +254,6 @@ describe("syncPullRequest", () => {
     expect(comment.body).toContain(
       "PDCL-2 is mentioned without a closing keyword",
     );
-  });
-
-  it("links tickets through a linked issue", async () => {
-    const { jira, context } = setup({
-      pulls: [makePull({ body: "Fixes #7" })],
-      issues: [{ number: 7, body: `Tracked in ${jiraUrl("PDCL-1")}` }],
-      tickets: [{ key: "PDCL-1", status: "New" }],
-    });
-    const check = await syncPullRequest(100, context);
-    expect(check.conclusion).toBe("success");
-    expect(jira.ticket("PDCL-1").status).toBe("Review");
   });
 
   it("makes no Jira changes for an open fork PR, but still checks", async () => {

@@ -11,7 +11,7 @@ Fixes https://jira.corp.adobe.com/browse/PDCL-12345
 Closes [PDCL-12346](https://jira.corp.adobe.com/browse/PDCL-12346)
 ```
 
-The keywords are GitHub's: close, closes, closed, fix, fixes, fixed, resolve, resolves, resolved, in any case, with an optional colon. A PR can also close a GitHub issue (`Fixes #123`). Every Jira link in that issue's description then counts as a linked ticket. This is how PRs from outside contributors get a ticket: a member adds the Jira link to the PR or the issue.
+The keywords are GitHub's: close, closes, closed, fix, fixes, fixed, resolve, resolves, resolved, in any case, with an optional colon. This is how PRs from outside contributors get a ticket too: a member adds the Jira link to the PR description.
 
 A Jira link without a keyword is only a mention. Jira Sync ignores it and warns about it.
 
@@ -53,7 +53,6 @@ GitHub-hosted runners can't reach `jira.corp.adobe.com` (ADR 0001), and GitHub b
 - [`jira-sync.yml`](../../.github/workflows/jira-sync.yml) runs code from main on the corp-connected runner. It holds the Jira token and runs `node scripts/jira/sync.js event`. Its triggers:
   - `workflow_run` after the PR workflow: syncs the PR and posts Ticket check.
   - `workflow_run` after "Version and Publish": syncs any stable release that run published.
-  - `issues: edited`: syncs the open PRs that link the issue.
   - `workflow_dispatch`: syncs one PR, or one stable release by tag.
 
 It never checks out or runs PR code. It uses Node built-ins only, so the job needs no `pnpm install`.
@@ -76,7 +75,6 @@ You need the corporate network (VPN). `--dry-run` reads from Jira and GitHub but
 ```sh
 export JIRA_PAT=…  GITHUB_TOKEN=$(gh auth token)
 node scripts/jira/sync.js pr 1607 --dry-run
-node scripts/jira/sync.js issue 1628 --dry-run
 node scripts/jira/sync.js release --tag @adobe/alloy@2.37.1 --dry-run
 ```
 
@@ -89,8 +87,7 @@ Tests: `pnpm exec vitest run --project scripts scripts/jira`.
 | `sync.js` | Command line and GitHub event dispatch |
 | `syncPullRequest.js` | Syncs one PR: tickets, PR comment, Ticket check |
 | `syncRelease.js` | Syncs a stable release: release versions, closing tickets |
-| `syncIssue.js` | Re-syncs the PRs that link an edited issue |
-| `links.js` | Parses closing keywords, Jira links, and linked issues |
+| `links.js` | Parses closing keywords and Jira links |
 | `status.js` | Works out a ticket's status and finds workflow paths |
 | `tickets.js` | Ticket operations in Jira: PR links, fix versions, transitions |
 | `versions.js` | Release names, fix versions, affected packages, locked tickets |

@@ -15,12 +15,8 @@ A URL to a Jira ticket's browse page, written bare or as a markdown link. A bare
 _Avoid_: ticket reference, ticket key
 
 **Linked ticket**:
-A Jira ticket that a PR names, either directly with its own closing keyword followed by a Jira link, or through a linked issue whose description contains a Jira link to it.
+A Jira ticket that a PR description names with its own closing keyword followed by a Jira link.
 _Avoid_: related ticket, referenced ticket
-
-**Linked issue**:
-A GitHub issue in adobe/alloy that a PR description names with its own closing keyword.
-_Avoid_: related issue
 
 **Mentioned ticket**:
 A Jira ticket that appears in a PR description without a closing keyword in front of it.

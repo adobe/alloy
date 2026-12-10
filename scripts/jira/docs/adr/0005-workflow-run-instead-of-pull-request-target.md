@@ -13,5 +13,5 @@ Jira Sync needs the Jira PAT and the corp-connected runner for every PR, includi
 ## Consequences
 
 - The recorded PR number is untrusted, because a fork controls the `pull_request` run. The sync only uses it to choose which PR to read from the GitHub API. Every decision comes from GitHub and Jira data, so a wrong number only re-syncs some other PR correctly.
-- A job in a `workflow_run` workflow doesn't show up on the PR, so Ticket check is posted explicitly through the Checks API. The same holds for runs triggered by issue edits.
+- A job in a `workflow_run` workflow doesn't show up on the PR, so Ticket check is posted explicitly through the Checks API.
 - Workflows triggered by `workflow_run` only run from the default branch, so Jira Sync can't be tried end to end in CI until it has merged. Before that, test it locally with `--dry-run`.

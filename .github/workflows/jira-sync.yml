@@ -8,8 +8,6 @@ on:
   workflow_run:
     workflows: ["Jira Sync PR Event", "Version and Publish"]
     types: [completed]
-  issues:
-    types: [edited]
   workflow_dispatch:
     inputs:
       pr:
@@ -19,10 +17,10 @@ on:
         description: Stable release tag to sync, for example @adobe/alloy@2.38.0
         required: false
 
-# One queue per PR, issue, or release run. A newer pending run for the same PR
-# replaces an older one, which is fine because every run reads current state.
+# One queue per PR or release run. A newer pending run for the same PR replaces
+# an older one, which is fine because every run reads current state.
 concurrency:
-  group: jira-sync-${{ github.event_name == 'issues' && format('issue-{0}', github.event.issue.number) || github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Jira Sync PR Event' && format('pr-{0}-{1}', github.event.workflow_run.head_repository.full_name, github.event.workflow_run.head_branch) || github.run_id }}
+  group: jira-sync-${{ github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Jira Sync PR Event' && format('pr-{0}-{1}', github.event.workflow_run.head_repository.full_name, github.event.workflow_run.head_branch) || github.run_id }}
   cancel-in-progress: false
 
 permissions:
@@ -38,9 +36,6 @@ jobs:
       (github.event_name == 'workflow_run' &&
         (github.event.workflow_run.name == 'Version and Publish' ||
          github.event.workflow_run.conclusion == 'success')) ||
-      (github.event_name == 'issues' &&
-        github.event.changes.body != null &&
-        github.event.issue.pull_request == null) ||
       github.event_name == 'workflow_dispatch'
     # GitHub-hosted runners can't reach jira.corp.adobe.com (ADR 0001).
     runs-on: ${{ vars.JIRA_SYNC_RUNNER || 'atscloud' }}

@@ -169,11 +169,10 @@ export const makePull = (overrides = {}) => ({
 });
 
 /**
- * @param {{ pulls?: object[], issues?: object[], files?: Record<number, object[]>, contents?: Record<string, string>, comments?: Record<number, object[]> }} [seed]
+ * @param {{ pulls?: object[], files?: Record<number, object[]>, contents?: Record<string, string>, comments?: Record<number, object[]> }} [seed]
  */
 export const createFakeGithub = ({
   pulls = [],
-  issues = [],
   files = {},
   contents = {},
   comments = {},
@@ -199,9 +198,6 @@ export const createFakeGithub = ({
       const pr = findPull(number);
       return pr ? clone(pr) : null;
     },
-    async listOpenPulls() {
-      return clone(pulls.filter((pr) => pr.state === "open"));
-    },
     async listPullsForCommit(sha) {
       return clone(pulls.filter((pr) => pr.merge_commit_sha === sha));
     },
@@ -210,10 +206,6 @@ export const createFakeGithub = ({
     },
     async getFileContent(path, ref) {
       return contents[`${ref}:${path}`] ?? null;
-    },
-    async getIssue(number) {
-      const issue = issues.find((i) => i.number === number);
-      return issue ? clone(issue) : null;
     },
     async listIssueComments(number) {
       return clone(commentsByNumber.get(number) ?? []);

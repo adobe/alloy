@@ -134,8 +134,6 @@ export const createGithubClient = ({
     /** @param {number} number */
     getPullOrNull: (number) => getOrNull(`${repo}/pulls/${number}`),
 
-    listOpenPulls: () => getAllPages(`${repo}/pulls?state=open`),
-
     /**
      * PRs associated with a commit (for a landed PR, its landing commit).
      * @param {string} sha
@@ -160,9 +158,6 @@ export const createGithubClient = ({
       if (!data || typeof data.content !== "string") return null;
       return Buffer.from(data.content, "base64").toString("utf8");
     },
-
-    /** @param {number} number */
-    getIssue: (number) => getOrNull(`${repo}/issues/${number}`),
 
     /** @param {number} number */
     listIssueComments: (number) =>

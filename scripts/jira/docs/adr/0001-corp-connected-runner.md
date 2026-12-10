@@ -14,5 +14,5 @@ GitHub-hosted runners cannot reach `jira.corp.adobe.com`. It resolves to an inte
 
 ## Consequences
 
-- Jobs that hold a Jira credential run on a self-hosted runner for a public repo. They must only run workflow code from `main` (`workflow_run`, `issues`, `workflow_dispatch`; see ADR 0005), and must never check out or execute PR code. PR and issue descriptions are untrusted input.
+- Jobs that hold a Jira credential run on a self-hosted runner for a public repo. They must only run workflow code from `main` (`workflow_run`, `workflow_dispatch`; see ADR 0005), and must never check out or execute PR code. PR descriptions are untrusted input.
 - ATSCloud runners are being retired. Moving off them means changing the runner variable, not the code.

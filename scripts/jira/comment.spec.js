@@ -19,47 +19,27 @@ import {
 } from "./comment.js";
 
 describe("renderComment", () => {
-  it("lists tickets, notes, warnings, and state", () => {
+  it("lists notes, warnings, and state", () => {
     const body = renderComment({
-      tickets: [
-        {
-          key: "PDCL-1",
-          url: "https://jira.corp.adobe.com/browse/PDCL-1",
-          status: "Review",
-          fixVersions: ["Alloy Web SDK Next", "A|B"],
-        },
-        {
-          key: "PDCL-2",
-          url: "https://jira.corp.adobe.com/browse/PDCL-2",
-          status: "New",
-          fixVersions: [],
-        },
-      ],
       warnings: ["PDCL-3 is mentioned without a closing keyword."],
       notes: ["A note."],
       state: { linked: ["PDCL-1"] },
     });
     expect(body.startsWith(COMMENT_MARKER)).toBe(true);
-    expect(body).toContain(
-      "| [PDCL-1](https://jira.corp.adobe.com/browse/PDCL-1) | Review | Alloy Web SDK Next, A\\|B |",
-    );
-    expect(body).toContain(
-      "| [PDCL-2](https://jira.corp.adobe.com/browse/PDCL-2) | New | – |",
-    );
     expect(body).toContain("A note.");
     expect(body).toContain("- PDCL-3 is mentioned without a closing keyword.");
     expect(readCommentState(body)).toEqual({ linked: ["PDCL-1"] });
   });
 
-  it("says when there are no linked tickets", () => {
-    expect(
-      renderComment({
-        tickets: [],
-        warnings: [],
-        notes: [],
-        state: { linked: [] },
-      }),
-    ).toContain("This PR has no linked tickets.");
+  it("keeps a minimal comment when there are no notes or warnings", () => {
+    const body = renderComment({
+      warnings: [],
+      notes: [],
+      state: { linked: [] },
+    });
+    expect(body.startsWith(COMMENT_MARKER)).toBe(true);
+    expect(body).toContain("Updated by Jira Sync");
+    expect(readCommentState(body)).toEqual({ linked: [] });
   });
 });
 

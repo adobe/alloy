@@ -12,13 +12,12 @@ governing permissions and limitations under the License.
 
 import { describe, expect, it } from "vitest";
 import {
-  parseIssueDescription,
   parsePullRequestDescription,
   projectOf,
   stripNonText,
 } from "./links.js";
 
-const options = { repository: "adobe/alloy", jiraHost: "jira.corp.adobe.com" };
+const options = { jiraHost: "jira.corp.adobe.com" };
 const parse = (body) => parsePullRequestDescription(body, options);
 const url = (key) => `https://jira.corp.adobe.com/browse/${key}`;
 
@@ -110,33 +109,8 @@ describe("parsePullRequestDescription", () => {
     expect(parse(`fixes ${url("pdcl-7")}`).tickets).toEqual(["PDCL-7"]);
   });
 
-  it("finds linked issues in this repository", () => {
-    expect(
-      parse(
-        [
-          "Fixes #12",
-          "closes adobe/alloy#13",
-          "Resolves https://github.com/adobe/alloy/issues/14",
-          "Fixes other/repo#15",
-          "See #16",
-        ].join("\n"),
-      ).issues,
-    ).toEqual([12, 13, 14]);
-  });
-
   it("handles an empty description", () => {
-    expect(parse(null)).toEqual({ tickets: [], issues: [], mentioned: [] });
-  });
-});
-
-describe("parseIssueDescription", () => {
-  it("returns every Jira link, with or without a keyword", () => {
-    expect(
-      parseIssueDescription(
-        `Tracked in ${url("PDCL-1")}. Also [PDCL-2](${url("PDCL-2")}).`,
-        { jiraHost: "jira.corp.adobe.com" },
-      ),
-    ).toEqual(["PDCL-1", "PDCL-2"]);
+    expect(parse(null)).toEqual({ tickets: [], mentioned: [] });
   });
 });
 

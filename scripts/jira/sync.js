@@ -17,7 +17,6 @@ governing permissions and limitations under the License.
  * Jira Sync command line. See scripts/jira/README.md.
  *
  *   node scripts/jira/sync.js pr <number> [--dry-run]
- *   node scripts/jira/sync.js issue <number> [--dry-run]
  *   node scripts/jira/sync.js release --tag <tag> [--dry-run]
  *   node scripts/jira/sync.js release --since <sha> [--dry-run]
  *   node scripts/jira/sync.js event [--pr-file <path>]   (GitHub Actions)
@@ -35,7 +34,6 @@ import { JIRA_BASE_URL, JIRA_HOST, MAIN_BRANCH } from "./config.js";
 import { createGit } from "./git.js";
 import { createGithubClient } from "./githubClient.js";
 import { createJiraClient } from "./jiraClient.js";
-import { syncIssue } from "./syncIssue.js";
 import { syncPullRequest } from "./syncPullRequest.js";
 import { syncReleaseCommit, syncReleasesSince } from "./syncRelease.js";
 import { readWorkspacePackages } from "./versions.js";
@@ -66,7 +64,7 @@ export const toPositiveInteger = (value, what) => {
 /**
  * Picks what to sync from a GitHub Actions event.
  * @param {{ eventName: string, payload: any, readPrFile: () => string }} event
- * @returns {{ command: "pr" | "issue", number: number } | { command: "release-tag", tag: string } | { command: "release-since", sha: string } | { command: "none", reason: string }}
+ * @returns {{ command: "pr", number: number } | { command: "release-tag", tag: string } | { command: "release-since", sha: string } | { command: "none", reason: string }}
  */
 export const planEvent = ({ eventName, payload, readPrFile }) => {
   if (eventName === "workflow_run") {
@@ -89,16 +87,6 @@ export const planEvent = ({ eventName, payload, readPrFile }) => {
     }
     return { command: "none", reason: `unexpected workflow ${run.name}` };
   }
-  if (eventName === "issues") {
-    if (
-      payload.action !== "edited" ||
-      !payload.changes?.body ||
-      payload.issue?.pull_request
-    ) {
-      return { command: "none", reason: "the issue description didn't change" };
-    }
-    return { command: "issue", number: payload.issue.number };
-  }
   if (eventName === "workflow_dispatch") {
     const inputs = payload.inputs ?? {};
     if (inputs.pr)
@@ -112,7 +100,7 @@ export const planEvent = ({ eventName, payload, readPrFile }) => {
 
 const usage = () => {
   console.error(
-    "Usage: sync.js pr <number> | issue <number> | release (--tag <tag> | --since <sha>) | event [--pr-file <path>]  [--dry-run]",
+    "Usage: sync.js pr <number> | release (--tag <tag> | --since <sha>) | event [--pr-file <path>]  [--dry-run]",
   );
   process.exit(2);
 };
@@ -132,10 +120,10 @@ const main = async () => {
 
   /** @type {ReturnType<typeof planEvent>} */
   let plan;
-  if (command === "pr" || command === "issue") {
+  if (command === "pr") {
     plan = {
       command,
-      number: toPositiveInteger(argument, `the ${command} number`),
+      number: toPositiveInteger(argument, "the pr number"),
     };
   } else if (command === "release" && values.tag) {
     plan = { command: "release-tag", tag: values.tag };
@@ -187,8 +175,6 @@ const main = async () => {
   try {
     if (plan.command === "pr") {
       await syncPullRequest(plan.number, context);
-    } else if (plan.command === "issue") {
-      await syncIssue(plan.number, context);
     } else if (plan.command === "release-tag") {
       await syncReleaseCommit(git.resolveCommit(plan.tag), context, git);
     } else if (plan.command === "release-since") {

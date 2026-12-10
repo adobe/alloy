@@ -13,8 +13,8 @@ governing permissions and limitations under the License.
 // @ts-check
 
 /**
- * The sticky PR comment. The repo is public, so it shows only ticket keys,
- * statuses, fix versions, warnings, and notes, never ticket summaries.
+ * The sticky PR comment. The repo is public, so it shows only warnings and
+ * notes, never ticket summaries.
  *
  * It also stores which tickets have a PR link to this PR, so that a ticket
  * removed from the description can have its PR link removed (ADR 0002).
@@ -22,14 +22,6 @@ governing permissions and limitations under the License.
 
 export const COMMENT_MARKER = "<!-- jira-sync -->";
 const STATE_PATTERN = /<!-- jira-sync-state (\{.*?\}) -->/;
-
-/**
- * @typedef {object} CommentTicket
- * @property {string} key
- * @property {string} url
- * @property {string} status
- * @property {string[]} fixVersions
- */
 
 /**
  * @typedef {object} CommentState
@@ -46,23 +38,11 @@ export const escapeTableCell = (value) =>
   value.replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
 
 /**
- * @param {{ tickets: CommentTicket[], warnings: string[], notes: string[], state: CommentState }} content
+ * @param {{ warnings: string[], notes: string[], state: CommentState }} content
  * @returns {string}
  */
-export const renderComment = ({ tickets, warnings, notes, state }) => {
-  const lines = [COMMENT_MARKER, "### Jira tickets", ""];
-  if (tickets.length === 0) {
-    lines.push("This PR has no linked tickets.");
-  } else {
-    lines.push("| Ticket | Status | Fix versions |", "| --- | --- | --- |");
-    for (const ticket of tickets) {
-      lines.push(
-        `| [${ticket.key}](${ticket.url}) | ${escapeTableCell(ticket.status)} | ${
-          escapeTableCell(ticket.fixVersions.join(", ")) || "–"
-        } |`,
-      );
-    }
-  }
+export const renderComment = ({ warnings, notes, state }) => {
+  const lines = [COMMENT_MARKER];
   if (notes.length > 0) {
     lines.push("", ...notes);
   }

@@ -13,8 +13,8 @@ governing permissions and limitations under the License.
 // @ts-check
 
 /**
- * Parses PR and issue descriptions for linked tickets, linked issues, and
- * mentioned tickets. Mirrors GitHub's closing-keyword rules
+ * Parses PR descriptions for linked tickets and mentioned tickets. Mirrors
+ * GitHub's closing-keyword rules
  * (https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/using-keywords-in-issues-and-pull-requests),
  * with a Jira link in place of an issue reference.
  */
@@ -57,16 +57,15 @@ const unique = (values) => [...new Set(values)];
 /**
  * @typedef {object} ParsedPullRequestDescription
  * @property {string[]} tickets Keys of linked tickets named directly.
- * @property {number[]} issues Numbers of linked issues in the same repository.
  * @property {string[]} mentioned Keys of Jira links without a closing keyword.
  */
 
 /**
  * @param {string | null | undefined} body
- * @param {{ repository: string, jiraHost: string }} options
+ * @param {{ jiraHost: string }} options
  * @returns {ParsedPullRequestDescription}
  */
-export const parsePullRequestDescription = (body, { repository, jiraHost }) => {
+export const parsePullRequestDescription = (body, { jiraHost }) => {
   const text = stripNonText(body ?? "");
   const url = jiraUrlPattern(jiraHost);
 
@@ -80,38 +79,12 @@ export const parsePullRequestDescription = (body, { repository, jiraHost }) => {
     ),
   );
 
-  const repo = escapeRegExp(repository);
-  const linkedIssue = new RegExp(
-    String.raw`${KEYWORD}${SEPARATOR}(?:#(\d+)|${repo}#(\d+)|https:\/\/github\.com\/${repo}\/issues\/(\d+))(?![\w-])`,
-    "gi",
-  );
-  const issues = unique(
-    [...text.matchAll(linkedIssue)].map((match) =>
-      Number(match[1] ?? match[2] ?? match[3]),
-    ),
-  );
-
   const anyJiraLink = new RegExp(url, "gi");
   const mentioned = unique(
     [...text.matchAll(anyJiraLink)].map((match) => match[1].toUpperCase()),
   ).filter((key) => !tickets.includes(key));
 
-  return { tickets, issues, mentioned };
-};
-
-/**
- * Keys of every Jira link in an issue description. No closing keyword is
- * needed: the issue stands in for the ticket.
- * @param {string | null | undefined} body
- * @param {{ jiraHost: string }} options
- * @returns {string[]}
- */
-export const parseIssueDescription = (body, { jiraHost }) => {
-  const text = stripNonText(body ?? "");
-  const anyJiraLink = new RegExp(jiraUrlPattern(jiraHost), "gi");
-  return unique(
-    [...text.matchAll(anyJiraLink)].map((match) => match[1].toUpperCase()),
-  );
+  return { tickets, mentioned };
 };
 
 /**
