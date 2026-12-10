@@ -24,6 +24,9 @@
 <!--- If suggesting a new feature or change, please discuss it in an issue first -->
 <!--- If fixing a bug, there should be an issue describing it with steps to reproduce -->
 <!--- Please link to the issue here: -->
+<!--- Link each Jira ticket this PR closes with its own closing keyword, or close a GitHub issue that links the ticket. See scripts/jira/README.md. -->
+
+Fixes https://jira.corp.adobe.com/browse/PDCL-
 
 ## Screenshots (if appropriate):
 

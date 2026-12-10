@@ -21,6 +21,12 @@ workflows:
         - 'actions/upload-artifact@v7.0.2'
         - 'pnpm/setup@v3.2.0'
         - 'sonarsource/sonarqube-scan-action@v8.5.1'
+    '.github/workflows/jira-sync-pr.yml':
+        - 'actions/upload-artifact@v7.0.2'
+    '.github/workflows/jira-sync.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'actions/download-artifact@v8.0.2'
+        - 'actions/setup-node@v7.1.0'
     '.github/workflows/quality-checks.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v7.2.0'
