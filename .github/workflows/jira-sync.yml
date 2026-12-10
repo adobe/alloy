@@ -17,23 +17,24 @@ on:
         description: Stable release tag to sync, for example @adobe/alloy@2.38.0
         required: false
 
-# One queue per PR or release. A newer pending run for the same key replaces
-# an older one, which is fine because every run reads current state.
+# One queue per PR, and one shared queue for release updates. A newer pending
+# run for the same key replaces an older one, which is fine because every run
+# reads current state.
 concurrency:
   group: >-
     jira-sync-${{
       github.event_name == 'workflow_run' &&
       github.event.workflow_run.name == 'Jira Sync PR Event' &&
-      format('pr-{0}', github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.id) ||
+      format('pr-{0}', github.event.workflow_run.pull_requests[0].number) ||
       github.event_name == 'workflow_run' &&
       github.event.workflow_run.name == 'Version and Publish' &&
-      format('release-{0}', github.event.workflow_run.run_number) ||
+      'release' ||
       github.event_name == 'workflow_dispatch' &&
       inputs.pr != '' &&
       format('pr-{0}', inputs.pr) ||
       github.event_name == 'workflow_dispatch' &&
       inputs.release_tag != '' &&
-      format('release-{0}', inputs.release_tag) ||
+      'release' ||
       github.run_id
     }}
   cancel-in-progress: false
