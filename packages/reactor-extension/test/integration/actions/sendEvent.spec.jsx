@@ -56,6 +56,20 @@ describe("Send Event Action", () => {
     cleanup();
   });
 
+  it.each(["replace", "merge", "ignoreDefaults", "%mode%"])(
+    "round-trips identity map mode %s",
+    async (identityMapMode) => {
+      await driver.init({
+        extensionSettings: { instances: [{ name: "alloy" }] },
+        settings: { instanceName: "alloy", identityMapMode },
+      });
+      await driver.expectValidate().toBe(true);
+      await driver
+        .expectSettings((settings) => settings.identityMapMode)
+        .toBe(identityMapMode === "replace" ? undefined : identityMapMode);
+    },
+  );
+
   it("centers personalization button labels and icons vertically", async () => {
     await driver.init({
       extensionSettings: {

@@ -137,6 +137,64 @@ describe("Send event", () => {
     expect(url.pathname).toMatch(/\/v1\/interact$/);
   });
 
+  it("runs persistent identity actions and per-event modes through Tags", async () => {
+    const modified = structuredClone(container);
+    modified.property.settings.ruleComponentSequencingEnabled = true;
+    const action = (name, settings = {}) => ({
+      modulePath: `adobe-alloy/dist/lib/actions/${name}/index.js`,
+      settings: { instanceName: "alloy", ...settings },
+    });
+    modified.dataElements.eventXdm = {
+      cleanText: false,
+      forceLowerCase: false,
+      modulePath: "sandbox/javascriptVariable.js",
+      settings: { path: "eventXdm" },
+      storageDuration: "",
+    };
+    window.eventXdm = {
+      identityMap: { EMAIL: [{ id: "event-email" }] },
+    };
+    modified.rules[0].actions = [
+      action("setIdentity", {
+        namespace: "CRMID",
+        identities: [{ id: "customer", primaryPriority: 100 }],
+        onEventConflict: "merge",
+      }),
+      action("sendEvent"),
+      action("sendEvent", { xdm: "%eventXdm%", identityMapMode: "merge" }),
+      action("sendEvent", { xdm: "%eventXdm%", identityMapMode: "replace" }),
+      action("sendEvent", { identityMapMode: "ignoreDefaults" }),
+      action("resetIdentity", { namespaces: ["CRMID"] }),
+      action("sendEvent"),
+      action("setIdentity", {
+        namespace: "EMAIL",
+        identities: [{ id: "stored-email" }],
+      }),
+      action("resetIdentity"),
+      action("sendEvent"),
+    ];
+
+    try {
+      appendLaunchLibrary(modified);
+      await expect.poll(() => edge.requests.length).toBe(6);
+      const maps = edge.requests.map(
+        ({ body }) => body.events[0].xdm.identityMap,
+      );
+      expect(maps[0].CRMID).toEqual([{ id: "customer", primary: true }]);
+      expect(maps[1]).toMatchObject({
+        CRMID: [{ id: "customer", primary: true }],
+        EMAIL: [{ id: "event-email", primary: false }],
+      });
+      expect(maps[2].EMAIL).toEqual([{ id: "event-email" }]);
+      for (const map of maps.slice(2)) {
+        expect(map?.CRMID).toBeUndefined();
+      }
+      expect(maps[5]?.EMAIL).toBeUndefined();
+    } finally {
+      delete window.eventXdm;
+    }
+  });
+
   it("Sends the device time as xdm.timestamp by default", async () => {
     appendLaunchLibrary(container);
     const { body } = await waitForSingleRequest(edge);

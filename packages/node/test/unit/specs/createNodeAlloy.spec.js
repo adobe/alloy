@@ -40,6 +40,8 @@ const COMMAND_METHOD_NAMES = [
   "sendEvent",
   "applyResponse",
   "getIdentity",
+  "setIdentity",
+  "resetIdentity",
   "appendIdentityToUrl",
   "getLibraryInfo",
   "setConsent",
@@ -203,6 +205,104 @@ describe("createNodeAlloy", () => {
 
     await expect(alloy.configure({})).rejects.toThrow();
     expect(() => alloy.forRequest()).toThrow(/configure/);
+  });
+
+  describe("Persistent identity", () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it("isolates concurrent request defaults and does not inherit parent state", async () => {
+      const fetchMock = createFetchMock();
+      vi.stubGlobal("fetch", fetchMock);
+      const alloy = createNodeAlloy();
+      await alloy.configure(config);
+      await alloy.setIdentity({
+        namespace: "CRMID",
+        identities: [{ id: "parent" }],
+      });
+      const firstCookie = createSpyCookieService();
+      const first = alloy.forRequest({ cookie: firstCookie });
+      const second = alloy.forRequest();
+      await Promise.all([
+        first.setIdentity({
+          namespace: "CRMID",
+          identities: [{ id: "first", primaryPriority: 1 }],
+          onEventConflict: "error",
+        }),
+        second.setIdentity({
+          namespace: "CRMID",
+          identities: [{ id: "second", primaryPriority: 5 }],
+          onEventConflict: "merge",
+        }),
+      ]);
+      await Promise.all([
+        first.sendEvent({ type: "first" }),
+        second.sendEvent({ type: "second" }),
+      ]);
+      const events = fetchMock.mock.calls
+        .filter(([url]) => url.includes("/interact"))
+        .map(([, init]) => JSON.parse(init.body).event);
+      expect(
+        events.find(({ xdm }) => xdm.eventType === "first").xdm.identityMap,
+      ).toEqual({ CRMID: [{ id: "first", primary: true }] });
+      expect(
+        events.find(({ xdm }) => xdm.eventType === "second").xdm.identityMap,
+      ).toEqual({ CRMID: [{ id: "second", primary: true }] });
+
+      await first.sendEvent({
+        identityMapMode: "replace",
+        xdm: { identityMap: { EMAIL: [{ id: "event" }] } },
+      });
+      expect(lastEventSent(fetchMock).xdm.identityMap).toEqual({
+        EMAIL: [{ id: "event" }],
+      });
+      await first.sendEvent({});
+      expect(lastEventSent(fetchMock).xdm.identityMap.CRMID[0].id).toBe(
+        "first",
+      );
+      firstCookie.remove.mockClear();
+      await first.resetIdentity();
+      expect(firstCookie.remove).not.toHaveBeenCalled();
+      expect(await first.getIdentity({ namespaces: ["CRMID"] })).toMatchObject({
+        identity: { CRMID: null },
+        identityMap: {},
+      });
+      expect(await second.getIdentity({ namespaces: ["CRMID"] })).toMatchObject(
+        {
+          identity: { CRMID: "second" },
+          identityMap: { CRMID: [{ id: "second" }] },
+        },
+      );
+      expect(
+        await alloy.forRequest().getIdentity({ namespaces: ["CRMID"] }),
+      ).toMatchObject({
+        identity: { CRMID: null },
+        identityMap: {},
+      });
+    });
+
+    it("rejects setting or resetting ECID without modifying stored identities or cookies", async () => {
+      const cookie = createSpyCookieService();
+      const alloy = createNodeAlloy({ platformServices: { cookie } });
+      await alloy.configure(config);
+      cookie.remove.mockClear();
+      await alloy.setIdentity({
+        namespace: "CRMID",
+        identities: [{ id: "keep" }],
+      });
+      await expect(
+        alloy.setIdentity({ namespace: "ECID", identities: [] }),
+      ).rejects.toThrow(/ECID/);
+      await expect(
+        alloy.resetIdentity({ namespaces: ["CRMID", "ECID"] }),
+      ).rejects.toThrow(/ECID/);
+      expect(await alloy.getIdentity({ namespaces: ["CRMID"] })).toMatchObject({
+        identity: { CRMID: "keep" },
+      });
+      expect(cookie.set).not.toHaveBeenCalled();
+      expect(cookie.remove).not.toHaveBeenCalled();
+    });
   });
 
   describe("Context", () => {

@@ -631,6 +631,36 @@ const createExtensionManifest = ({ version }) => {
         viewPath: "actions/resetEventMergeId.html",
       },
       {
+        displayName: "Reset identity",
+        name: "reset-identity",
+        schema: {
+          $schema: "http://json-schema.org/draft-04/schema#",
+          type: "object",
+          properties: {
+            instanceName: { type: "string", minLength: 1 },
+            namespaces: {
+              anyOf: [
+                {
+                  type: "array",
+                  minItems: 1,
+                  uniqueItems: true,
+                  items: {
+                    type: "string",
+                    minLength: 1,
+                    not: { enum: ["ECID"] },
+                  },
+                },
+                { type: "string", pattern: "^%[^%]+%$" },
+              ],
+            },
+          },
+          required: ["instanceName"],
+          additionalProperties: false,
+        },
+        libPath: "dist/lib/actions/resetIdentity/index.js",
+        viewPath: "actions/resetIdentity.html",
+      },
+      {
         displayName: "Send event",
         name: "send-event",
         schema: {
@@ -646,6 +676,15 @@ const createExtensionManifest = ({ version }) => {
             instanceName: {
               type: "string",
               minLength: 1,
+            },
+            identityMapMode: {
+              anyOf: [
+                {
+                  type: "string",
+                  enum: ["replace", "merge", "ignoreDefaults"],
+                },
+                { type: "string", pattern: "^%[^%]+%$" },
+              ],
             },
             renderDecisions: {
               type: "boolean",
@@ -782,6 +821,72 @@ const createExtensionManifest = ({ version }) => {
         ],
         libPath: "dist/lib/actions/sendEvent/index.js",
         viewPath: "actions/sendEvent.html",
+      },
+      {
+        displayName: "Set identity",
+        name: "set-identity",
+        schema: {
+          $schema: "http://json-schema.org/draft-04/schema#",
+          type: "object",
+          properties: {
+            instanceName: { type: "string", minLength: 1 },
+            namespace: {
+              type: "string",
+              minLength: 1,
+              not: { enum: ["ECID"] },
+            },
+            identities: {
+              anyOf: [
+                {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      id: { type: "string" },
+                      xid: { type: "string" },
+                      authenticatedState: {
+                        anyOf: [
+                          {
+                            type: "string",
+                            enum: ["loggedOut", "authenticated", "ambiguous"],
+                          },
+                          { type: "string", pattern: "^%[^%]+%$" },
+                        ],
+                      },
+                      namespace: {
+                        type: "object",
+                        properties: { code: { type: "string" } },
+                        additionalProperties: false,
+                      },
+                      primaryPriority: {
+                        anyOf: [
+                          {
+                            type: "integer",
+                            minimum: 0,
+                            maximum: Number.MAX_SAFE_INTEGER,
+                          },
+                          { type: "string", pattern: "^%[^%]+%$" },
+                        ],
+                      },
+                    },
+                    additionalProperties: false,
+                  },
+                },
+                { type: "string", pattern: "^%[^%]+%$" },
+              ],
+            },
+            onEventConflict: {
+              anyOf: [
+                { type: "string", enum: ["replace", "merge", "error"] },
+                { type: "string", pattern: "^%[^%]+%$" },
+              ],
+            },
+          },
+          required: ["instanceName", "namespace", "identities"],
+          additionalProperties: false,
+        },
+        libPath: "dist/lib/actions/setIdentity/index.js",
+        viewPath: "actions/setIdentity.html",
       },
       {
         displayName: "Set consent",

@@ -41,7 +41,7 @@ export default function configOverrides(
     },
     Component({ initInfo }) {
       const instanceName = useFieldValue("instanceName");
-      const instanceSettings = initInfo.extensionSettings.instances.find(
+      const instanceSettings = initInfo.extensionSettings?.instances?.find(
         (instance) => instance.name === instanceName,
       );
       const edgeConfigIds = getEdgeConfigIds(instanceSettings);

@@ -18,6 +18,27 @@ describe("createEvent", () => {
   beforeEach(() => {
     event = createEvent();
   });
+  it("uses a resolved map atomically without exposing it as user-supplied identity", () => {
+    const original = { EMAIL: [{ id: "email" }] };
+    const resolved = { CRMID: [{ id: "customer", primary: true }] };
+    event.setUserXdm({ identityMap: original });
+    event.mergeXdm({ identityMap: { OTHER: [{ id: "internal" }] } });
+    event.setResolvedIdentityMap(resolved);
+    resolved.CRMID[0].id = "mutated";
+    expect(event.getUserIdentityMap()).toBe(original);
+    expect(event.getContent().xdm.identityMap).toEqual({
+      CRMID: [{ id: "customer", primary: true }],
+    });
+    event.finalize(({ xdm }) => {
+      expect(xdm.identityMap).toEqual({
+        CRMID: [{ id: "customer", primary: true }],
+      });
+      delete xdm.identityMap;
+    });
+    expect(event.toJSON().xdm?.identityMap).toBeUndefined();
+    expect(event.getContent().xdm?.identityMap).toBeUndefined();
+    expect(() => event.setResolvedIdentityMap({})).toThrow(/finalized/);
+  });
   it("deeply merges XDM with user-provided XDM merged last", () => {
     event.setUserXdm({
       fruit: {

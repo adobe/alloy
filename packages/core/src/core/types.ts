@@ -24,6 +24,15 @@ import type {
   EdgeRequestExecutor,
 } from "./edgeNetwork/types.js";
 import type { IdentityManager } from "./identity/types.js";
+import type {
+  IdentityMap,
+  PersistentIdentity,
+} from "./identity/createPersistentIdentity.js";
+export type {
+  IdentityMap,
+  IdentityMapMode,
+  SetIdentityOptions,
+} from "./identity/createPersistentIdentity.js";
 
 /** Console methods the logger writes to. */
 export type LogLevel = "info" | "warn" | "error";
@@ -151,6 +160,7 @@ export interface Event extends BaseEvent {
   hasQuery: () => boolean;
   getContent: () => Record<string, unknown>;
   setUserXdm: (xdm: Record<string, unknown> | undefined) => void;
+  setResolvedIdentityMap: (identityMap: IdentityMap) => void;
   setUserData: (data: Record<string, unknown> | undefined) => void;
   mergeData: (data: Record<string, unknown>) => void;
   mergeMeta: (meta: Record<string, unknown>) => void;
@@ -355,6 +365,7 @@ export interface ComponentTools {
   componentRegistry: ComponentRegistry;
   consent: ConsentManager;
   identity: IdentityManager;
+  persistentIdentity: PersistentIdentity;
   eventManager: EventManager;
   fireReferrerHideableImage: PlatformServices["globals"]["fireReferrerHideableImage"];
   /** Prefixed with the component's namespace. */

@@ -431,6 +431,30 @@ const sendEventForm = form(
   },
   [
     instancePicker({ name: "instanceName" }),
+    radioGroup({
+      name: "identityMapMode",
+      label: "Identity map mode",
+      defaultValue: "replace",
+      dataElementDescription:
+        "Provide a data element that resolves to replace, merge, or ignoreDefaults.",
+      items: [
+        {
+          value: "replace",
+          label:
+            "Replace - use the explicit XDM identity map instead of all stored identities, or inherit stored identities when no map is supplied.",
+        },
+        {
+          value: "merge",
+          label:
+            "Merge - combine the XDM identity map with stored identities using each namespace's conflict policy.",
+        },
+        {
+          value: "ignoreDefaults",
+          label:
+            "Ignore stored identities - use only an explicitly supplied XDM identity map, without clearing stored state.",
+        },
+      ],
+    }),
     checkbox({
       name: "guidedEventsEnabled",
       label: "Use guided events",
