@@ -1,0 +1,33 @@
+name: Jira Sync PR Event
+
+# Unprivileged first step of Jira Sync (scripts/jira/docs/adr/0005). Records
+# which PR changed, for jira-sync-plan.yml. Runs for fork PRs too, so it gets
+# no secrets or permissions, and the number it records is only a pointer:
+# the planner reads everything else from GitHub.
+
+on:
+  pull_request:
+    types:
+      - opened
+      - edited
+      - reopened
+      - synchronize
+      - ready_for_review
+      - converted_to_draft
+      - closed
+
+permissions: {}
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Record the PR event
+        run: |
+          jq '{number: .pull_request.number}' "$GITHUB_EVENT_PATH" > pr-event.json
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: jira-sync-pr-event
+          path: pr-event.json
+          retention-days: 1

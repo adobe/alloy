@@ -1,0 +1,11 @@
+# actionlint configuration: https://github.com/rhysd/actionlint/blob/main/docs/config.md
+self-hosted-runner:
+  # Corp-connected runner for SonarQube and Jira Sync.
+  labels:
+    - atscloud
+paths:
+  .github/workflows/jira-sync.yml:
+    ignore:
+      # GitHub supports `concurrency.queue` since May 2026; actionlint 1.7.12
+      # doesn't yet (rhysd/actionlint#654). Remove once a release supports it.
+      - 'unexpected key "queue" for "concurrency" section'

@@ -24,6 +24,10 @@
 <!--- If suggesting a new feature or change, please discuss it in an issue first -->
 <!--- If fixing a bug, there should be an issue describing it with steps to reproduce -->
 <!--- Please link to the issue here: -->
+<!--- Link each Jira ticket this PR closes with its own closing keyword and a Jira link, as below. Ticket check fails without one. -->
+<!--- Jira links in descriptions only count for authors with write access. Outside contributors can leave this out: a maintainer links the ticket in a comment. See scripts/jira/README.md. -->
+
+Fixes https://jira.corp.adobe.com/browse/PDCL-
 
 ## Screenshots (if appropriate):
 

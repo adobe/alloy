@@ -76,6 +76,24 @@ jobs:
           pnpm changeset git-tag
           git push --tags
 
+      # Jira Sync (scripts/jira/README.md): plans the Jira changes for any
+      # stable release just tagged. jira-sync.yml applies them on the
+      # corp-connected runner. Planning never fails the release.
+      - name: Plan Jira changes
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/jira/sync.js plan release --since "$GITHUB_SHA" --out jira-changes.json
+
+      - name: Upload Jira changes
+        if: hashFiles('jira-changes.json') != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: jira-changes
+          path: jira-changes.json
+          retention-days: 7
+
       - uses: webfactory/ssh-agent@v0.10.0
         with:
           ssh-private-key: ${{ secrets.CDN_PRIVATE_KEY }}
