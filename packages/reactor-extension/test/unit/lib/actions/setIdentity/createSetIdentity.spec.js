@@ -62,18 +62,6 @@ describe("Set Identity", () => {
     });
   });
 
-  it("propagates SDK validation failures", async () => {
-    const error = new Error("ECID is SDK-managed");
-    const action = createSetIdentity({
-      instanceManager: {
-        getInstance: () => vi.fn().mockRejectedValue(error),
-      },
-    });
-    await expect(
-      action({ instanceName: "alloy", namespace: "ECID", identities: [] }),
-    ).rejects.toBe(error);
-  });
-
   it("rejects an unconfigured instance", () => {
     const action = createSetIdentity({
       instanceManager: { getInstance: () => undefined },

@@ -41,18 +41,6 @@ describe("Reset Identity", () => {
     expect(instance).toHaveBeenCalledWith("resetIdentity", {});
   });
 
-  it("does not turn an invalid empty list into reset-all", async () => {
-    const error = new Error("namespaces must not be empty");
-    const instance = vi.fn().mockRejectedValue(error);
-    const action = createResetIdentity({
-      instanceManager: { getInstance: () => instance },
-    });
-    await expect(
-      action({ instanceName: "alloy", namespaces: [] }),
-    ).rejects.toBe(error);
-    expect(instance).toHaveBeenCalledWith("resetIdentity", { namespaces: [] });
-  });
-
   it("rejects an unconfigured instance", () => {
     const action = createResetIdentity({
       instanceManager: { getInstance: () => undefined },

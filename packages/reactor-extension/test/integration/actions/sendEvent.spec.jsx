@@ -70,6 +70,41 @@ describe("Send Event Action", () => {
     },
   );
 
+  it.each([undefined, "fetch", "collect"])(
+    "shows identity settings in a later section with guided event %s",
+    async (guidedEvent) => {
+      await driver.init({
+        extensionSettings: { instances: [{ name: "alloy" }] },
+        settings: {
+          guidedEventsEnabled: Boolean(guidedEvent),
+          guidedEvent,
+          renderDecisions: true,
+          identityMapMode: "merge",
+        },
+      });
+
+      const dataHeading = view
+        .getByRole("heading", { name: "Data", exact: true })
+        .element();
+      const identityHeading = view
+        .getByRole("heading", { name: "Identity", exact: true })
+        .element();
+      const mode = view.getByTestId("identityMapModemergeOption").element();
+      expect(dataHeading.compareDocumentPosition(identityHeading)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      expect(identityHeading.compareDocumentPosition(mode)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      await field(
+        view.getByTestId("identityMapModemergeOption"),
+      ).expectChecked();
+      await driver
+        .expectSettings((settings) => settings.identityMapMode)
+        .toBe("merge");
+    },
+  );
+
   it("centers personalization button labels and icons vertically", async () => {
     await driver.init({
       extensionSettings: {
