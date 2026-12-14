@@ -13,8 +13,8 @@ governing permissions and limitations under the License.
 // @ts-check
 
 /**
- * Parses PR descriptions for linked tickets and mentioned tickets. Mirrors
- * GitHub's closing-keyword rules
+ * Parses PR descriptions and comments for linked tickets and mentioned
+ * tickets. Mirrors GitHub's closing-keyword rules
  * (https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/using-keywords-in-issues-and-pull-requests),
  * with a Jira link in place of an issue reference.
  */
@@ -35,9 +35,10 @@ const jiraUrlPattern = (jiraHost) =>
   String.raw`https?:\/\/${escapeRegExp(jiraHost)}\/browse\/([A-Za-z][A-Za-z0-9_]*-\d+)(?![\w-])[^\s)>\]]*`;
 
 /**
- * Removes the parts of a description that GitHub does not render as text:
- * HTML comments (the PR template's instructions), fenced code blocks, and
- * inline code.
+ * Removes the parts of a description or comment that aren't the author's own
+ * text: HTML comments (the PR template's instructions), fenced code blocks,
+ * inline code, and quoted lines (a reply quoting someone else doesn't make
+ * their links the replier's).
  * @param {string} text
  * @returns {string}
  */
@@ -45,7 +46,8 @@ export const stripNonText = (text) =>
   text
     .replace(/<!--[\s\S]*?(?:-->|$)/g, " ")
     .replace(/(^|\n)(```|~~~)[\s\S]*?(\n\2|$)/g, "$1 ")
-    .replace(/`[^`\n]*`/g, " ");
+    .replace(/`[^`\n]*`/g, " ")
+    .replace(/^ {0,3}>.*$/gm, " ");
 
 /**
  * @template T
@@ -55,17 +57,17 @@ export const stripNonText = (text) =>
 const unique = (values) => [...new Set(values)];
 
 /**
- * @typedef {object} ParsedPullRequestDescription
- * @property {string[]} tickets Keys of linked tickets named directly.
- * @property {string[]} mentioned Keys of Jira links without a closing keyword.
+ * @typedef {object} TicketLinks
+ * @property {string[]} tickets Keys of linked tickets: Jira links after a closing keyword.
+ * @property {string[]} mentioned Keys of mentioned tickets: Jira links without one.
  */
 
 /**
- * @param {string | null | undefined} body
+ * @param {string | null | undefined} body a PR description or comment
  * @param {{ jiraHost: string }} options
- * @returns {ParsedPullRequestDescription}
+ * @returns {TicketLinks}
  */
-export const parsePullRequestDescription = (body, { jiraHost }) => {
+export const parseTicketLinks = (body, { jiraHost }) => {
   const text = stripNonText(body ?? "");
   const url = jiraUrlPattern(jiraHost);
 

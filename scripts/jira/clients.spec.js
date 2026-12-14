@@ -116,11 +116,54 @@ describe("createGithubClient", () => {
       repository: "adobe/alloy",
       fetchImpl,
     });
-    expect(await github.listIssueComments(5)).toEqual([{ id: 1 }, { id: 2 }]);
+    expect(await github.listPullFiles(5)).toEqual([{ id: 1 }, { id: 2 }]);
     expect(fetchImpl.mock.calls[0][0]).toBe(
-      "https://api.github.com/repos/adobe/alloy/issues/5/comments?per_page=100",
+      "https://api.github.com/repos/adobe/alloy/pulls/5/files?per_page=100",
     );
     expect(fetchImpl.mock.calls[1][0]).toBe("https://api.github.com/next-page");
+  });
+
+  it("reads a user's permission, and treats an unknown user as none", async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(respond(200, { permission: "write" }))
+      .mockResolvedValueOnce(respond(404, {}));
+    const github = createGithubClient({
+      token: "t",
+      repository: "adobe/alloy",
+      fetchImpl,
+    });
+    expect(await github.getPermission("maintainer")).toBe("write");
+    expect(await github.getPermission("ghost")).toBe("none");
+    expect(fetchImpl.mock.calls[0][0]).toBe(
+      "https://api.github.com/repos/adobe/alloy/collaborators/maintainer/permission",
+    );
+  });
+
+  it("posts a completed check run", async () => {
+    const fetchImpl = vi.fn().mockResolvedValueOnce(respond(201, {}));
+    const github = createGithubClient({
+      token: "t",
+      repository: "adobe/alloy",
+      fetchImpl,
+    });
+    await github.createCheckRun({
+      name: "Ticket check",
+      headSha: "sha",
+      conclusion: "success",
+      title: "Linked to PDCL-1",
+      summary: "",
+    });
+    const [url, init] = fetchImpl.mock.calls[0];
+    expect(url).toBe("https://api.github.com/repos/adobe/alloy/check-runs");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body)).toMatchObject({
+      name: "Ticket check",
+      head_sha: "sha",
+      status: "completed",
+      conclusion: "success",
+      output: { title: "Linked to PDCL-1" },
+    });
   });
 
   it("decodes file contents and returns null when missing", async () => {
@@ -140,25 +183,5 @@ describe("createGithubClient", () => {
     expect(fetchImpl.mock.calls[0][0]).toBe(
       "https://api.github.com/repos/adobe/alloy/contents/.changeset/a.md?ref=sha",
     );
-  });
-
-  it("sends no writes in dry-run mode", async () => {
-    const fetchImpl = vi.fn();
-    const github = createGithubClient({
-      token: "t",
-      repository: "adobe/alloy",
-      dryRun: true,
-      fetchImpl,
-      log: () => {},
-    });
-    await github.createComment(1, "hi");
-    await github.createCheckRun({
-      name: "Ticket check",
-      headSha: "s",
-      conclusion: "success",
-      title: "ok",
-      summary: "",
-    });
-    expect(fetchImpl).not.toHaveBeenCalled();
   });
 });

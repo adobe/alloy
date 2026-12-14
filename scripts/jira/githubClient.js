@@ -15,28 +15,25 @@ governing permissions and limitations under the License.
 /* eslint-disable no-await-in-loop -- Jira and GitHub calls run one at a time on purpose: transitions must happen in order, and it keeps the request rate low. */
 
 /**
- * Minimal GitHub REST client (Node built-ins only). In dry-run mode, reads
- * still happen and writes are logged instead of sent.
+ * Minimal GitHub REST client (Node built-ins only), used only on
+ * GitHub-hosted runners. Its one write posts Ticket check.
  */
 
 /**
- * @param {{ token: string, repository: string, apiUrl?: string, dryRun?: boolean, log?: (message: string) => void, fetchImpl?: typeof fetch }} options
+ * @param {{ token: string, repository: string, apiUrl?: string, fetchImpl?: typeof fetch }} options
  */
 export const createGithubClient = ({
   token,
   repository,
   apiUrl = "https://api.github.com",
-  dryRun = false,
-  log = console.log,
   fetchImpl = fetch,
 }) => {
   /**
-   * @param {string} method
    * @param {string} url absolute URL or path under the API root
-   * @param {unknown} [body]
+   * @param {{ method?: string, body?: unknown }} [options]
    * @returns {Promise<{ status: number, data: any, headers: Headers }>}
    */
-  const send = async (method, url, body) => {
+  const send = async (url, { method = "GET", body } = {}) => {
     const response = await fetchImpl(
       url.startsWith("http") ? url : `${apiUrl}${url}`,
       {
@@ -63,25 +60,15 @@ export const createGithubClient = ({
   };
 
   /**
-   * @param {string} method
    * @param {string} path
-   * @param {unknown} [body]
+   * @param {{ method?: string, body?: unknown }} [options]
+   * @returns {Promise<any>}
    */
-  const request = async (method, path, body) => {
-    if (dryRun && method !== "GET") {
-      const detail =
-        body && typeof body === "object" && "body" in body
-          ? `\n${/** @type {{ body: string }} */ (body).body}`
-          : body === undefined
-            ? ""
-            : ` ${JSON.stringify(body)}`;
-      log(`[dry-run] GitHub ${method} ${path}${detail}`);
-      return null;
-    }
-    const { status, data } = await send(method, path, body);
+  const request = async (path, options = {}) => {
+    const { status, data } = await send(path, options);
     if (status < 200 || status >= 300) {
       throw new Error(
-        `GitHub ${method} ${path} failed: ${status} ${JSON.stringify(data)}`.slice(
+        `GitHub ${options.method ?? "GET"} ${path} failed: ${status} ${JSON.stringify(data)}`.slice(
           0,
           1000,
         ),
@@ -95,7 +82,7 @@ export const createGithubClient = ({
    * @returns {Promise<any | null>} null on 404 or 410
    */
   const getOrNull = async (path) => {
-    const { status, data } = await send("GET", path);
+    const { status, data } = await send(path);
     if (status === 404 || status === 410) return null;
     if (status < 200 || status >= 300) {
       throw new Error(`GitHub GET ${path} failed: ${status}`);
@@ -112,7 +99,7 @@ export const createGithubClient = ({
     /** @type {string | null} */
     let next = `${path}${path.includes("?") ? "&" : "?"}per_page=100`;
     while (next) {
-      const { status, data, headers } = await send("GET", next);
+      const { status, data, headers } = await send(next);
       if (status < 200 || status >= 300) {
         throw new Error(`GitHub GET ${next} failed: ${status}`);
       }
@@ -129,7 +116,7 @@ export const createGithubClient = ({
     repository,
 
     /** @param {number} number */
-    getPull: (number) => request("GET", `${repo}/pulls/${number}`),
+    getPull: (number) => request(`${repo}/pulls/${number}`),
 
     /** @param {number} number */
     getPullOrNull: (number) => getOrNull(`${repo}/pulls/${number}`),
@@ -138,7 +125,7 @@ export const createGithubClient = ({
      * PRs associated with a commit (for a landed PR, its landing commit).
      * @param {string} sha
      */
-    listPullsForCommit: (sha) => request("GET", `${repo}/commits/${sha}/pulls`),
+    listPullsForCommit: (sha) => request(`${repo}/commits/${sha}/pulls`),
 
     /** @param {number} number */
     listPullFiles: (number) => getAllPages(`${repo}/pulls/${number}/files`),
@@ -159,35 +146,40 @@ export const createGithubClient = ({
       return Buffer.from(data.content, "base64").toString("utf8");
     },
 
-    /** @param {number} number */
+    /**
+     * The PR's conversation comments, oldest first.
+     * @param {number} number
+     */
     listIssueComments: (number) =>
       getAllPages(`${repo}/issues/${number}/comments`),
 
     /**
-     * @param {number} number
-     * @param {string} body
+     * A user's permission on the repository: "admin", "write", "read", or
+     * "none" (maintain counts as write, triage as read).
+     * @param {string} username
+     * @returns {Promise<string>}
      */
-    createComment: (number, body) =>
-      request("POST", `${repo}/issues/${number}/comments`, { body }),
-
-    /**
-     * @param {number} commentId
-     * @param {string} body
-     */
-    updateComment: (commentId, body) =>
-      request("PATCH", `${repo}/issues/comments/${commentId}`, { body }),
+    async getPermission(username) {
+      const data = await getOrNull(
+        `${repo}/collaborators/${encodeURIComponent(username)}/permission`,
+      );
+      return typeof data?.permission === "string" ? data.permission : "none";
+    },
 
     /**
      * @param {{ name: string, headSha: string, conclusion: string, title: string, summary: string }} check
      */
     createCheckRun: ({ name, headSha, conclusion, title, summary }) =>
-      request("POST", `${repo}/check-runs`, {
-        name,
-        head_sha: headSha,
-        status: "completed",
-        conclusion,
-        completed_at: new Date().toISOString(),
-        output: { title, summary },
+      request(`${repo}/check-runs`, {
+        method: "POST",
+        body: {
+          name,
+          head_sha: headSha,
+          status: "completed",
+          conclusion,
+          completed_at: new Date().toISOString(),
+          output: { title, summary },
+        },
       }),
   };
 };

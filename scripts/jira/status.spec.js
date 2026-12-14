@@ -15,9 +15,10 @@ import { MANAGED_PROJECTS } from "./config.js";
 import {
   PR_STATE,
   classifyPullRequest,
-  deriveTicketStatus,
   findStatusPath,
+  isForwardMove,
   resolveTargetStatus,
+  statusForPullRequest,
 } from "./status.js";
 
 const story = MANAGED_PROJECTS.PDCL.workflows.Story;
@@ -58,30 +59,32 @@ describe("classifyPullRequest", () => {
   });
 });
 
-describe("deriveTicketStatus", () => {
-  it("returns null without PRs", () => {
-    expect(deriveTicketStatus([])).toBeNull();
+describe("statusForPullRequest", () => {
+  it("maps each PR state to a status", () => {
+    expect(statusForPullRequest(PR_STATE.DRAFT)).toBe("In Progress");
+    expect(statusForPullRequest(PR_STATE.OPEN)).toBe("Review");
+    expect(statusForPullRequest(PR_STATE.MERGED_ELSEWHERE)).toBe("Review");
+    expect(statusForPullRequest(PR_STATE.LANDED)).toBe("Verification");
   });
 
-  it("maps a single PR state to a status", () => {
-    expect(deriveTicketStatus([PR_STATE.DRAFT])).toBe("In Progress");
-    expect(deriveTicketStatus([PR_STATE.OPEN])).toBe("Review");
-    expect(deriveTicketStatus([PR_STATE.MERGED_ELSEWHERE])).toBe("Review");
-    expect(deriveTicketStatus([PR_STATE.LANDED])).toBe("Verification");
-    expect(deriveTicketStatus([PR_STATE.ABANDONED])).toBe("In Progress");
+  it("doesn't move tickets for an abandoned PR", () => {
+    expect(statusForPullRequest(PR_STATE.ABANDONED)).toBeNull();
+  });
+});
+
+describe("isForwardMove", () => {
+  it("allows only moves to a later status", () => {
+    expect(isForwardMove("New", "In Progress")).toBe(true);
+    expect(isForwardMove("Review", "Verification")).toBe(true);
+    expect(isForwardMove("Verification", "Closed")).toBe(true);
+    expect(isForwardMove("Review", "Review")).toBe(false);
+    expect(isForwardMove("Verification", "Review")).toBe(false);
+    expect(isForwardMove("Blocked", "In Progress")).toBe(false);
   });
 
-  it("ignores abandoned PRs while any other PR is live", () => {
-    expect(deriveTicketStatus([PR_STATE.LANDED, PR_STATE.ABANDONED])).toBe(
-      "Verification",
-    );
-  });
-
-  it("lets the least advanced PR decide", () => {
-    expect(deriveTicketStatus([PR_STATE.LANDED, PR_STATE.OPEN])).toBe("Review");
-    expect(
-      deriveTicketStatus([PR_STATE.LANDED, PR_STATE.OPEN, PR_STATE.DRAFT]),
-    ).toBe("In Progress");
+  it("never moves from or to a status without a rank", () => {
+    expect(isForwardMove("Some Custom Status", "Review")).toBe(false);
+    expect(isForwardMove("New", "Some Custom Status")).toBe(false);
   });
 });
 

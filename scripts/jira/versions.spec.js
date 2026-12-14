@@ -18,7 +18,8 @@ import {
   affectedPackages,
   isReleaseVersionName,
   isStableVersion,
-  lockReason,
+  hasReleaseVersionFor,
+  releaseNameOfNextVersion,
   nextVersionName,
   parseChangesetPackages,
   readWorkspacePackages,
@@ -50,29 +51,23 @@ describe("version names", () => {
   });
 });
 
-describe("lockReason", () => {
-  it("locks tickets with a release version", () => {
-    expect(
-      lockReason({
-        status: "Verification",
-        fixVersions: ["AEP26.5", "Alloy Web SDK 2.37.1"],
-      }),
-    ).toBe("it was released in Alloy Web SDK 2.37.1");
-  });
-
-  it("locks Closed tickets", () => {
-    expect(lockReason({ status: "Closed", fixVersions: [] })).toBe(
-      "it is Closed",
+describe("next and release versions per release name", () => {
+  it("finds release versions for a release name only", () => {
+    const fixVersions = ["AEP26.5", "Alloy Web SDK Extension 2.40.0"];
+    expect(hasReleaseVersionFor(fixVersions, "Alloy Web SDK Extension")).toBe(
+      true,
+    );
+    expect(hasReleaseVersionFor(fixVersions, "Alloy Web SDK")).toBe(false);
+    expect(hasReleaseVersionFor(["Alloy Web SDK Next"], "Alloy Web SDK")).toBe(
+      false,
     );
   });
 
-  it("doesn't lock other tickets", () => {
-    expect(
-      lockReason({
-        status: "Verification",
-        fixVersions: ["Alloy Web SDK Next", "AEP26.5"],
-      }),
-    ).toBeNull();
+  it("reads the release name of a next version", () => {
+    expect(releaseNameOfNextVersion("Alloy Web SDK Extension Next")).toBe(
+      "Alloy Web SDK Extension",
+    );
+    expect(releaseNameOfNextVersion("Alloy Web SDK 2.38.0")).toBeNull();
   });
 });
 

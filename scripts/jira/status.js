@@ -13,11 +13,11 @@ governing permissions and limitations under the License.
 // @ts-check
 
 /**
- * Works out a ticket's status from its PRs (ADR 0002) and finds a path to it
- * through a Jira workflow.
+ * Works out the status a PR's tickets move to, which moves go forward
+ * (ADR 0002), and the path to a status through a Jira workflow.
  */
 
-import { STATUS } from "./config.js";
+import { STATUS, STATUS_RANK } from "./config.js";
 
 export const PR_STATE = Object.freeze({
   DRAFT: "draft",
@@ -52,6 +52,26 @@ const STATUS_FOR_PR_STATE = {
 };
 
 /**
+ * The status a PR's linked tickets move to. An abandoned PR doesn't move
+ * them: moving back is never allowed (ADR 0002).
+ * @param {string} prState one of PR_STATE
+ * @returns {string | null}
+ */
+export const statusForPullRequest = (prState) =>
+  STATUS_FOR_PR_STATE[prState] ?? null;
+
+/**
+ * Whether moving from one status to another goes forward (ADR 0002).
+ * @param {string} from
+ * @param {string} to
+ * @returns {boolean} false when either status has no rank
+ */
+export const isForwardMove = (from, to) =>
+  from in STATUS_RANK &&
+  to in STATUS_RANK &&
+  STATUS_RANK[to] > STATUS_RANK[from];
+
+/**
  * Statuses Jira Sync moves tickets to, least advanced first.
  * @type {string[]}
  */
@@ -61,23 +81,6 @@ const STATUS_ORDER = [
   STATUS.VERIFICATION,
   STATUS.CLOSED,
 ];
-
-/**
- * The status a ticket should have, given the states of all its PRs.
- * Abandoned PRs are ignored unless every PR is abandoned; otherwise the least
- * advanced PR decides. Released PRs never get here: releasing a PR closes and
- * locks its tickets.
- * @param {string[]} prStates
- * @returns {string | null} null when the ticket has no PRs
- */
-export const deriveTicketStatus = (prStates) => {
-  if (prStates.length === 0) return null;
-  const live = prStates.filter((state) => state !== PR_STATE.ABANDONED);
-  if (live.length === 0) return STATUS.IN_PROGRESS;
-  return live
-    .map((state) => STATUS_FOR_PR_STATE[state])
-    .sort((a, b) => STATUS_ORDER.indexOf(a) - STATUS_ORDER.indexOf(b))[0];
-};
 
 /**
  * The status to aim for in a workflow. When the workflow has no such status

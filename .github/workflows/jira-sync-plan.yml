@@ -1,0 +1,94 @@
+name: Jira Sync Plan
+
+# GitHub side of Jira Sync (scripts/jira/README.md). Runs code from main on a
+# GitHub-hosted runner and talks to GitHub only: it reads the PR, its
+# comments, and who has write access, posts Ticket check, and uploads the
+# Jira changes for jira-sync.yml to apply on the corp-connected runner. Only
+# text by people with write access to this repository counts. It never
+# checks out or runs PR code.
+
+on:
+  workflow_run:
+    workflows: ["Jira Sync PR Event"]
+    types: [completed]
+  issue_comment:
+    types: [created, edited]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: PR number to sync
+        required: false
+      release_tag:
+        description: Stable release tag to sync, for example @adobe/alloy@2.38.0
+        required: false
+
+permissions:
+  actions: read # download the PR event record
+  checks: write # post Ticket check
+  contents: read
+  issues: read # read PR comments
+  pull-requests: read
+
+jobs:
+  plan:
+    # Only comments on PRs, by people, with a Jira link can change anything.
+    if: >-
+      (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.conclusion == 'success') ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'issue_comment' &&
+        github.event.issue.pull_request &&
+        github.event.comment.user.type != 'Bot' &&
+        contains(github.event.comment.body, '/browse/'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          # Planning a release by tag needs full history and tags.
+          fetch-depth: ${{ inputs.release_tag != '' && '0' || '1' }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Download the PR event record
+        if: github.event_name == 'workflow_run'
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: jira-sync-pr-event
+          path: pr-event
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      # Writes jira-changes.json. Uses Node built-ins only, so there is
+      # nothing to install.
+      - name: Plan Jira changes
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          case "$GITHUB_EVENT_NAME" in
+            workflow_run)
+              node scripts/jira/sync.js plan pr-event pr-event/pr-event.json --post-check ;;
+            issue_comment)
+              node scripts/jira/sync.js plan comment-event --post-check ;;
+            workflow_dispatch)
+              if [ -n "$PR" ]; then
+                node scripts/jira/sync.js plan pr "$PR" --post-check
+              elif [ -n "$RELEASE_TAG" ]; then
+                node scripts/jira/sync.js plan release --tag "$RELEASE_TAG"
+              else
+                echo "::error::Set pr or release_tag."
+                exit 1
+              fi ;;
+          esac
+
+      - name: Upload Jira changes
+        if: hashFiles('jira-changes.json') != ''
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: jira-changes
+          path: jira-changes.json
+          retention-days: 7

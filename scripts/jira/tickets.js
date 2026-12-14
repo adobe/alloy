@@ -15,19 +15,24 @@ governing permissions and limitations under the License.
 /* eslint-disable no-await-in-loop -- Jira and GitHub calls run one at a time on purpose: transitions must happen in order, and it keeps the request rate low. */
 
 /**
- * Jira-side ticket operations shared by PR and release syncing. Each one
- * reads before it writes, writes only when something changes, records the
- * change, and updates the in-memory ticket.
+ * Jira-side ticket operations used to apply Jira changes. Each one reads
+ * before it writes, writes only when something changes, records the change,
+ * and updates the in-memory ticket. Each one only accumulates (ADR 0004), so
+ * changes give the same result in any order, and again when repeated.
  */
 
 import { MANAGED_PROJECTS, RESOLUTION } from "./config.js";
-import { findStatusPath, resolveTargetStatus } from "./status.js";
+import {
+  findStatusPath,
+  isForwardMove,
+  resolveTargetStatus,
+} from "./status.js";
 
 /**
  * @typedef {import("./jiraClient.js").JiraClient} JiraClient
  * @typedef {import("./jiraClient.js").Ticket} Ticket
  * @typedef {import("./changeLog.js").ChangeLog} ChangeLog
- * @typedef {{ jira: JiraClient, changeLog: ChangeLog, repository: string }} TicketContext
+ * @typedef {{ jira: JiraClient, changeLog: ChangeLog }} TicketContext
  * @typedef {(message: string) => void} Warn
  */
 
@@ -38,87 +43,67 @@ import { findStatusPath, resolveTargetStatus } from "./status.js";
 export const isManaged = (ticket) => ticket.project in MANAGED_PROJECTS;
 
 /**
- * Numbers of the PRs in `repository` that a ticket's remote links point at.
- * @param {Array<{ object?: { url?: string } }>} links
- * @param {string} repository
- * @returns {number[]}
+ * @typedef {{ url: string, resolved: boolean }} PullRequestLink
+ * @typedef {Array<{ globalId?: string, object?: { url?: string, title?: string, status?: { resolved?: boolean } } }>} RemoteLinks
  */
-export const pullRequestNumbersFromLinks = (links, repository) => {
-  const pattern = new RegExp(
-    `^https://github\\.com/${repository.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}/pull/(\\d+)(?:[/?#]|$)`,
-    "i",
+
+/**
+ * The title of the link to a PR, from its URL alone, so every plan gives the
+ * same title: "adobe/alloy#1660" for https://github.com/adobe/alloy/pull/1660.
+ * @param {string} url
+ * @returns {string}
+ */
+export const pullRequestLinkTitle = (url) => {
+  const match = url.match(
+    /^https:\/\/github\.com\/([^/]+\/[^/]+)\/pull\/(\d+)$/,
   );
-  return [
-    ...new Set(
-      links
-        .map((link) => link.object?.url?.match(pattern)?.[1])
-        .filter((n) => n !== undefined)
-        .map(Number),
-    ),
-  ];
+  return match ? `${match[1]}#${match[2]}` : url;
 };
 
 /**
- * Adds or updates the PR link on a ticket. The link is struck through
- * (resolved) once the PR is released or abandoned.
+ * Adds a PR link to a ticket, or strikes it through (resolved) once the PR
+ * is released or abandoned. The PR's URL is the link's global ID, so there
+ * is at most one link per PR. A struck-through link stays struck through,
+ * and links are never removed, so applying links in any order gives the
+ * same result (ADR 0004).
  * @param {TicketContext} context
  * @param {Ticket} ticket
- * @param {{ number: number, title: string, html_url: string }} pr
- * @param {{ resolved: boolean, links: Array<{ globalId?: string, object?: { url?: string, title?: string, status?: { resolved?: boolean } } }> }} options
+ * @param {PullRequestLink} link
+ * @param {RemoteLinks} links the ticket's current remote links
  */
 export const syncPullRequestLink = async (
-  { jira, changeLog, repository },
+  { jira, changeLog },
   ticket,
-  pr,
-  { resolved, links },
+  { url, resolved },
+  links,
 ) => {
-  const title = `${repository}#${pr.number}: ${pr.title}`;
-  const existing = links.find((link) => link.globalId === pr.html_url);
+  const existing = links.find((link) => link.globalId === url);
+  const title = pullRequestLinkTitle(url);
+  const struckThrough = resolved || Boolean(existing?.object?.status?.resolved);
   if (
     existing &&
     existing.object?.title === title &&
-    Boolean(existing.object?.status?.resolved) === resolved
+    Boolean(existing.object?.status?.resolved) === struckThrough
   ) {
     return;
   }
   await jira.upsertRemoteLink(ticket.key, {
-    globalId: pr.html_url,
+    globalId: url,
     relationship: "pull request",
     object: {
-      url: pr.html_url,
+      url,
       title,
       icon: { url16x16: "https://github.com/favicon.ico", title: "GitHub" },
-      status: { resolved },
+      status: { resolved: struckThrough },
     },
   });
   changeLog.record({
     target: ticket.key,
     change: "PR link",
-    before: existing ? `${existing.object?.title ?? ""}` : "",
-    after: `${title}${resolved ? " (resolved)" : ""}`,
-  });
-};
-
-/**
- * Removes this repository's link to a PR from a ticket.
- * @param {TicketContext} context
- * @param {Ticket} ticket
- * @param {{ number: number, html_url: string }} pr
- * @param {Array<{ globalId?: string }>} links
- */
-export const removePullRequestLink = async (
-  { jira, changeLog, repository },
-  ticket,
-  pr,
-  links,
-) => {
-  if (!links.some((link) => link.globalId === pr.html_url)) return;
-  await jira.deleteRemoteLink(ticket.key, pr.html_url);
-  changeLog.record({
-    target: ticket.key,
-    change: "PR link",
-    before: `${repository}#${pr.number}`,
-    after: "",
+    before: existing
+      ? `${existing.object?.title ?? ""}${existing.object?.status?.resolved ? " (resolved)" : ""}`
+      : "",
+    after: `${title}${struckThrough ? " (resolved)" : ""}`,
   });
 };
 
@@ -197,8 +182,10 @@ export const changeFixVersions = async (
 };
 
 /**
- * Moves a ticket in a managed project to a status by the shortest path
- * through its workflow. Transitions that ask for a resolution get Fixed.
+ * Moves a ticket in a managed project forward to a status by the shortest
+ * path through its workflow. A ticket is never moved back (ADR 0002): once a
+ * PR has landed, later PRs only add PR links. Transitions that ask for a
+ * resolution get Fixed.
  * @param {TicketContext} context
  * @param {Ticket} ticket
  * @param {string} wanted
@@ -215,7 +202,7 @@ export const moveTicket = async (context, ticket, wanted, warn) => {
     return;
   }
   const target = resolveTargetStatus(workflow, wanted);
-  if (!target || ticket.status === target) return;
+  if (!target || !isForwardMove(ticket.status, target)) return;
   const path = findStatusPath(workflow, ticket.status, target);
   if (!path) {
     warn(

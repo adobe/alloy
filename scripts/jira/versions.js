@@ -13,12 +13,12 @@ governing permissions and limitations under the License.
 // @ts-check
 
 /**
- * Release names, fix versions, affected packages, and locked tickets.
+ * Release names, fix versions, and affected packages.
  */
 
 import fs from "fs";
 import path from "path";
-import { RELEASE_NAMES, STATUS } from "./config.js";
+import { RELEASE_NAMES } from "./config.js";
 
 /**
  * @param {string} releaseName e.g. "Alloy Web SDK"
@@ -55,16 +55,29 @@ export const isReleaseVersionName = (versionName) =>
   RELEASE_VERSION_PATTERN.test(versionName);
 
 /**
- * Why a ticket is locked (ADR 0004), or null when it isn't.
- * @param {{ status: string, fixVersions: string[] }} ticket
- * @returns {string | null}
+ * Whether a ticket's fix versions already include a release version for a
+ * release name. Such a ticket never gets that release name's next version
+ * again (ADR 0004).
+ * @param {string[]} fixVersions
+ * @param {string} releaseName e.g. "Alloy Web SDK"
+ * @returns {boolean}
  */
-export const lockReason = (ticket) => {
-  const releaseVersion = ticket.fixVersions.find(isReleaseVersionName);
-  if (releaseVersion) return `it was released in ${releaseVersion}`;
-  if (ticket.status === STATUS.CLOSED) return "it is Closed";
-  return null;
-};
+export const hasReleaseVersionFor = (fixVersions, releaseName) =>
+  fixVersions.some(
+    (name) =>
+      isReleaseVersionName(name) &&
+      name.slice(0, name.lastIndexOf(" ")) === releaseName,
+  );
+
+/**
+ * @param {string} versionName e.g. "Alloy Web SDK Next"
+ * @returns {string | null} the release name, e.g. "Alloy Web SDK", or null
+ *   when it isn't a next version
+ */
+export const releaseNameOfNextVersion = (versionName) =>
+  Object.values(RELEASE_NAMES).find(
+    (releaseName) => nextVersionName(releaseName) === versionName,
+  ) ?? null;
 
 /**
  * Package names in a changeset file's frontmatter.

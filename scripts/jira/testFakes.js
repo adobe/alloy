@@ -16,7 +16,7 @@ governing permissions and limitations under the License.
  */
 
 import { createChangeLog } from "./changeLog.js";
-import { COMMENT_AUTHOR, MANAGED_PROJECTS } from "./config.js";
+import { MANAGED_PROJECTS } from "./config.js";
 
 const clone = (value) => structuredClone(value);
 
@@ -108,12 +108,6 @@ export const createFakeJira = ({ tickets = [], versions = [] } = {}) => {
       ];
     },
 
-    async deleteRemoteLink(key, globalId) {
-      writes.push({ type: "deleteRemoteLink", key, globalId });
-      const ticket = get(key);
-      ticket.links = ticket.links.filter((l) => l.globalId !== globalId);
-    },
-
     async updateFixVersions(key, { add = [], remove = [] }) {
       writes.push({ type: "updateFixVersions", key, add, remove });
       const ticket = get(key);
@@ -164,30 +158,41 @@ export const makePull = (overrides = {}) => ({
   base: { ref: "main" },
   head: { sha: "head-sha", repo: { full_name: "adobe/alloy" } },
   user: { login: "octocat" },
-  author_association: "MEMBER",
   ...overrides,
 });
 
 /**
- * @param {{ pulls?: object[], files?: Record<number, object[]>, contents?: Record<string, string>, comments?: Record<number, object[]> }} [seed]
+ * A PR conversation comment as the REST API returns it.
+ * @param {string} login
+ * @param {string} body
+ * @param {object} [overrides]
+ */
+export const makeComment = (login, body, overrides = {}) => ({
+  body,
+  user: { login, type: "User" },
+  ...overrides,
+});
+
+/**
+ * @param {{ pulls?: object[], files?: Record<number, object[]>, contents?: Record<string, string>, comments?: Record<number, object[]>, permissions?: Record<string, string | Error> }} [seed]
+ *   `permissions` maps users to "admin", "write", or "read" (others have
+ *   "none"), or to an Error the lookup throws.
  */
 export const createFakeGithub = ({
   pulls = [],
   files = {},
   contents = {},
   comments = {},
+  permissions = {},
 } = {}) => {
-  const checks = [];
-  const commentsByNumber = new Map(
-    Object.entries(comments).map(([n, list]) => [Number(n), clone(list)]),
-  );
-  let nextCommentId = 1;
   const findPull = (number) => pulls.find((pr) => pr.number === number);
+  const checks = [];
+  const permissionLookups = [];
 
   return {
     repository: "adobe/alloy",
     checks,
-    comments: (number) => commentsByNumber.get(number) ?? [],
+    permissionLookups,
 
     async getPull(number) {
       const pr = findPull(number);
@@ -208,18 +213,13 @@ export const createFakeGithub = ({
       return contents[`${ref}:${path}`] ?? null;
     },
     async listIssueComments(number) {
-      return clone(commentsByNumber.get(number) ?? []);
+      return clone(comments[number] ?? []);
     },
-    async createComment(number, body) {
-      const list = commentsByNumber.get(number) ?? [];
-      list.push({ id: nextCommentId++, body, user: { login: COMMENT_AUTHOR } });
-      commentsByNumber.set(number, list);
-    },
-    async updateComment(id, body) {
-      for (const list of commentsByNumber.values()) {
-        const comment = list.find((c) => c.id === id);
-        if (comment) comment.body = body;
-      }
+    async getPermission(username) {
+      permissionLookups.push(username);
+      const permission = permissions[username] ?? "none";
+      if (permission instanceof Error) throw permission;
+      return permission;
     },
     async createCheckRun(check) {
       checks.push(check);
@@ -239,18 +239,18 @@ export const WORKSPACE_PACKAGES = [
 ];
 
 /**
- * @param {{ github: object, jira: object }} clients
+ * Context for applying changes to a fake Jira.
+ * @param {object} jira
  */
-export const createTestContext = ({ github, jira }) => ({
-  github,
-  jira,
-  changeLog: createChangeLog({ log: () => {} }),
-  repository: "adobe/alloy",
-  jiraBaseUrl: "https://jira.corp.adobe.com",
-  jiraHost: "jira.corp.adobe.com",
-  packages: WORKSPACE_PACKAGES,
-  log: () => {},
-});
+export const createApplyContext = (jira) => {
+  const logged = [];
+  return {
+    jira,
+    changeLog: createChangeLog({ log: () => {} }),
+    logged,
+    log: (message) => logged.push(message),
+  };
+};
 
 /**
  * @param {string} key

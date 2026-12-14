@@ -7,7 +7,7 @@ Keeps Jira tickets in step with the adobe/alloy pull requests that fix them. Eac
 ### Linking
 
 **Closing keyword**:
-One of close, closes, closed, fix, fixes, fixed, resolve, resolves, resolved (any case, optional colon) written directly before a Jira link in a PR description.
+One of close, closes, closed, fix, fixes, fixed, resolve, resolves, resolved (any case, optional colon) written directly before a Jira link in a PR description or comment.
 _Avoid_: magic word, trigger word
 
 **Jira link**:
@@ -15,25 +15,25 @@ A URL to a Jira ticket's browse page, written bare or as a markdown link. A bare
 _Avoid_: ticket reference, ticket key
 
 **Linked ticket**:
-A Jira ticket that a PR description names with its own closing keyword followed by a Jira link.
+A Jira ticket that text counting for a PR names with its own closing keyword followed by a Jira link. The PR fixes it: its status and fix versions follow the PR.
 _Avoid_: related ticket, referenced ticket
 
 **Mentioned ticket**:
-A Jira ticket that appears in a PR description without a closing keyword in front of it.
+A Jira ticket, in any project, that text counting for a PR names with a Jira link but no closing keyword. It gets a PR link, and nothing else changes.
 _Avoid_: linked ticket
 
+**Text that counts**:
+The PR description when the PR's author has write access to adobe/alloy (every PR from a branch in adobe/alloy), and comments on the PR by users with write access. Quoted lines, code, and HTML comments in them don't count. Nothing else changes Jira.
+_Avoid_: trusted input, approved text
+
 **PR link**:
-The link on a Jira ticket that points back to a PR that has it as a linked ticket.
+The link on a Jira ticket that points back to a PR that links or mentions it, titled like `adobe/alloy#1660`. It is struck through once the PR is released or abandoned, and stays that way. Jira Sync never removes one.
 _Avoid_: remote link, web link
 
 ### Pull requests
 
-**Trusted PR**:
-A PR opened from a branch in adobe/alloy, or opened by a member or collaborator of the repository.
-_Avoid_: internal PR
-
 **Ticket check**:
-The required PR check that passes when the PR has at least one linked ticket that exists and is not locked.
+The required check that passes when an open PR has at least one linked ticket. The planner posts it, so it can't see Jira, and doesn't check that the ticket exists.
 _Avoid_: Jira check, ticket validation
 
 **Landed PR**:
@@ -80,6 +80,6 @@ _Avoid_: upcoming version, placeholder version
 The fix version "{release name} {package version}" for one stable release, such as "Alloy Web SDK 2.38.0".
 _Avoid_: Jira release (on its own), version (on its own)
 
-**Locked ticket**:
-A ticket that already has a release version, or is Closed.
-_Avoid_: released ticket, frozen ticket
+**Plan**:
+A JSON array of Jira changes (`jira-changes.json`) that "Jira Sync Plan" or "Version and Publish" work out from GitHub alone, and that the corp-connected runner applies.
+_Avoid_: action, job, payload

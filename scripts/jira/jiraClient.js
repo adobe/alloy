@@ -221,17 +221,6 @@ export const createJiraClient = ({
 
     /**
      * @param {string} key
-     * @param {string} globalId
-     */
-    async deleteRemoteLink(key, globalId) {
-      await request(
-        "DELETE",
-        `${issuePath(key)}/remotelink?globalId=${encodeURIComponent(globalId)}`,
-      );
-    },
-
-    /**
-     * @param {string} key
      * @param {{ add?: string[], remove?: string[] }} changes
      */
     async updateFixVersions(key, { add = [], remove = [] }) {

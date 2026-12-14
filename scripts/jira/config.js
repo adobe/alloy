@@ -23,12 +23,8 @@ export const JIRA_HOST = new URL(JIRA_BASE_URL).host;
 
 export const MAIN_BRANCH = "main";
 
-/** Name of the required check posted on every PR. */
+/** Name of the required check the planner posts on every open PR. */
 export const CHECK_NAME = "Ticket check";
-
-/** Author of the sticky PR comment; comments by anyone else are ignored. */
-export const COMMENT_AUTHOR =
-  process.env.JIRA_SYNC_COMMENT_AUTHOR ?? "github-actions[bot]";
 
 /** PR authors that never need a linked ticket. */
 export const EXEMPT_AUTHORS = ["dependabot[bot]"];
@@ -38,6 +34,24 @@ export const STATUS = Object.freeze({
   REVIEW: "Review",
   VERIFICATION: "Verification",
   CLOSED: "Closed",
+});
+
+/**
+ * How far along each PDCL status is. Jira Sync only moves tickets forward
+ * (ADR 0002): statuses before work starts rank 0, and Blocked ranks with In
+ * Progress. Tickets in statuses not listed are never moved.
+ * @type {Readonly<Record<string, number>>}
+ */
+export const STATUS_RANK = Object.freeze({
+  New: 0,
+  Ready: 0,
+  "Needs More Info": 0,
+  IceBox: 0,
+  "In Progress": 1,
+  Blocked: 1,
+  Review: 2,
+  Verification: 3,
+  Closed: 4,
 });
 
 /** Resolution set by any transition that asks for one (Verify, Close). */

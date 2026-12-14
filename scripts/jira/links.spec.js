@@ -11,17 +11,13 @@ governing permissions and limitations under the License.
 */
 
 import { describe, expect, it } from "vitest";
-import {
-  parsePullRequestDescription,
-  projectOf,
-  stripNonText,
-} from "./links.js";
+import { parseTicketLinks, projectOf, stripNonText } from "./links.js";
 
 const options = { jiraHost: "jira.corp.adobe.com" };
-const parse = (body) => parsePullRequestDescription(body, options);
+const parse = (body) => parseTicketLinks(body, options);
 const url = (key) => `https://jira.corp.adobe.com/browse/${key}`;
 
-describe("parsePullRequestDescription", () => {
+describe("parseTicketLinks", () => {
   it.each([
     "close",
     "closes",
@@ -111,6 +107,21 @@ describe("parsePullRequestDescription", () => {
 
   it("handles an empty description", () => {
     expect(parse(null)).toEqual({ tickets: [], mentioned: [] });
+  });
+});
+
+describe("quoted lines", () => {
+  it("ignores Jira links in quoted lines", () => {
+    expect(
+      parseTicketLinks(
+        [
+          `> Fixes ${"https://jira.corp.adobe.com/browse/PDCL-1"}`,
+          `   > See ${"https://jira.corp.adobe.com/browse/PDCL-2"}`,
+          `Fixes ${"https://jira.corp.adobe.com/browse/PDCL-3"}`,
+        ].join("\n"),
+        { jiraHost: "jira.corp.adobe.com" },
+      ),
+    ).toEqual({ tickets: ["PDCL-3"], mentioned: [] });
   });
 });
 

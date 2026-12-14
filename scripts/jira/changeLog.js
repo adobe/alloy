@@ -12,11 +12,18 @@ governing permissions and limitations under the License.
 
 // @ts-check
 
-import { escapeTableCell } from "./comment.js";
-
 /**
  * Records every Jira write so the job log and job summary show what changed.
  */
+
+/**
+ * Escapes text for a markdown table cell: backslashes first, then pipes, and
+ * line breaks become spaces.
+ * @param {string} value
+ * @returns {string}
+ */
+export const escapeTableCell = (value) =>
+  value.replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
 
 /**
  * @typedef {object} Change

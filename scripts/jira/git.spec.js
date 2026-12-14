@@ -39,6 +39,13 @@ describe("createGit", () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
+  it("reads a commit's date", () => {
+    const sha = commit("chore: publish");
+    expect(createGit({ cwd: dir }).commitDate(sha)).toMatch(
+      /^\d{4}-\d{2}-\d{2}$/,
+    );
+  });
+
   it("finds stable releases and the commits between them", () => {
     const first = commit("chore: publish");
     git("tag", "@adobe/alloy@2.37.1");

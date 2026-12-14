@@ -99,6 +99,14 @@ export const createGit = ({
     resolveCommit: (ref) => run(["rev-list", "-n", "1", ref]).trim(),
 
     /**
+     * A commit's committer date, as YYYY-MM-DD. The same on every run, unlike
+     * today's date, so a release plan is the same however often it is made.
+     * @param {string} sha
+     * @returns {string}
+     */
+    commitDate: (sha) => run(["log", "-1", "--format=%cs", sha]).trim(),
+
+    /**
      * The closest earlier commit on main's first-parent history that has a
      * stable tag.
      * @param {string} sha
