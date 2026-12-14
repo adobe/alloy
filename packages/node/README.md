@@ -21,7 +21,7 @@ await alloy.sendEvent({ xdm: { eventType: "..." } });
 
 Unlike the browser bundle's `alloy("commandName", options)` calling
 convention, `createInstance`/`createCustomInstance` return an object with
-real methods (`configure`, `sendEvent`, `getIdentity`,
+real methods (`configure`, `sendEvent`, `getIdentity`, `setIdentity`, `resetIdentity`,
 `appendIdentityToUrl`, `applyResponse`, `getLibraryInfo`, `setDebug`,
 `setConsent`). The browser bundle uses a callable string-command dispatcher
 so a synchronous stub can queue calls before the library finishes loading
@@ -58,6 +58,58 @@ visitor, cookies read from their real `Cookie` header) resolve to the same
 identity; requests that don't share one get independent identities — no
 server-side session cache required, since the continuity lives in the
 cookie itself, the same way it already does across browser page loads.
+
+## Persistent identity
+
+Set application-supplied identities on a request-bound handle to reuse them
+across its explicit `sendEvent` calls:
+
+```js
+const visitor = alloy.forRequest({
+  request: req,
+  cookie: createCookieServiceForThisRequest(req, res),
+});
+await visitor.setIdentity({
+  namespace: "CRMID",
+  identities: [
+    {
+      id: authenticatedUser.customerId,
+      authenticatedState: "authenticated",
+      primaryPriority: 100,
+    },
+  ],
+  onEventConflict: "replace",
+});
+await visitor.sendEvent({ xdm: { eventType: "commerce.productViews" } });
+const { identity, identityMap } = await visitor.getIdentity({
+  namespaces: ["CRMID"],
+});
+await visitor.resetIdentity({ namespaces: ["CRMID"] });
+```
+
+The cookie-service factory and authenticated user above are application-provided.
+Each setter replaces only that namespace's entries and policy. Priorities are
+non-negative integers; the highest surviving priority nominates the generated
+primary, unless an event explicitly selects one. Tied highest priorities reject
+composed sends. These client preferences cannot validate server-side graph rules.
+
+An event's explicit `xdm.identityMap` replaces the **entire** persistent map by
+default. `identityMapMode: "replace"` explicitly bypasses all stored policies and
+priorities. Opt into `identityMapMode: "merge"` to apply namespace-specific
+`onEventConflict` policies (`"replace"`, `"merge"`, or `"error"`), or use
+`"ignoreDefaults"` to suppress persistent identities even without an event map.
+Array union is opt-in and can produce server-side identity conflicts.
+
+Defaults last only for that request handle. Each new `forRequest()` handle starts
+empty, without inheriting parent identities, policies, or priorities. Repopulate
+them from your authenticated user/session on each request; they are not persisted
+in cookies or synchronized to the browser. SDK-managed ECID cookie continuity is
+separate: ECID cannot be set or reset, and reset-all preserves its cookies/cache.
+Only explicit public sends inherit persistent identities, not automatic events.
+
+**Never set visitor identities on a shared server singleton.** Resetting between
+requests cannot prevent concurrent-request leakage. Use request-bound handles,
+or dedicated instances per identity context for background jobs.
 
 ## Hybrid personalization
 
@@ -103,7 +155,7 @@ same as calling an unregistered command in the browser bundle.
 > [!WARNING]
 > `defaultConsent: "pending"` is rejected by `configure()` — not supported
 > in Node. A pending `sendEvent()`/`getIdentity()` on one `forRequest()`
-> call can only ever be released by a `setConsent()` on that *exact same*
+> call can only ever be released by a `setConsent()` on that _exact same_
 > call, never by a later request for the same visitor (each `forRequest()`
 > is a fresh instance with its own private pending queue) — unlike a
 > browser page, Node has no equivalent long-lived session to hold that

@@ -27,7 +27,7 @@ import getEdgeConfigIds from "../utils/getEdgeConfigIds";
 
 const getInitialValues = ({ initInfo }) => {
   const {
-    instanceName = initInfo.extensionSettings.instances[0].name,
+    instanceName = initInfo.extensionSettings?.instances?.[0]?.name,
     edgeConfigOverrides,
   } = initInfo.settings ?? {};
 
@@ -62,11 +62,11 @@ const RedirectWithIdentityForm = ({ initInfo }) => {
   const values = useStore(form.store, (state) => state.values);
 
   const { instanceName } = values;
-  const instanceSettings = initInfo.extensionSettings.instances.find(
+  const instanceSettings = initInfo.extensionSettings?.instances?.find(
     (instance) => instance.name === instanceName,
   );
   const edgeConfigIds = getEdgeConfigIds(instanceSettings);
-  const orgId = instanceSettings.orgId ?? initInfo.company.orgId;
+  const orgId = instanceSettings?.orgId ?? initInfo.company.orgId;
   return (
     <>
       <InfoMessage

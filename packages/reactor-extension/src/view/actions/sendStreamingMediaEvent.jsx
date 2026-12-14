@@ -49,14 +49,14 @@ const wrapGetInitialValues =
       eventType,
       playerId,
       handleMediaSessionAutomatically = false,
-      instanceName = initInfo.extensionSettings.instances[0].name,
+      instanceName = initInfo.extensionSettings?.instances?.[0]?.name,
       xdm = {},
       edgeConfigOverrides,
     } = initInfo.settings || {};
 
     const { mediaCollection = {} } = xdm;
 
-    const instanceSettings = initInfo.extensionSettings.instances.find(
+    const instanceSettings = initInfo.extensionSettings?.instances?.find(
       (instance) => instance.name === instanceName,
     );
     const {
@@ -773,25 +773,25 @@ const eventBasedDetailFormConditionals = [
 
 const onInstanceChange = ({ form, instanceName, initInfo }) => {
   const extensionSettings = initInfo.extensionSettings;
-  const instanceSettings = extensionSettings.instances.find(
+  const instanceSettings = extensionSettings?.instances?.find(
     (instance) => instance.name === instanceName,
   );
 
   form.setFieldValue(
     `sessionDetails.channel`,
-    instanceSettings.streamingMedia.channel || "",
+    instanceSettings?.streamingMedia?.channel || "",
   );
   form.setFieldValue(
     `sessionDetails.playerName`,
-    instanceSettings.streamingMedia.playerName || "",
+    instanceSettings?.streamingMedia?.playerName || "",
   );
   form.setFieldValue(
     `sessionDetails.appVersion`,
-    instanceSettings.streamingMedia.appVersion || "",
+    instanceSettings?.streamingMedia?.appVersion || "",
   );
   form.setFieldValue(
     `advertisingDetails.playerName`,
-    instanceSettings.streamingMedia.playerName || "",
+    instanceSettings?.streamingMedia?.playerName || "",
   );
 };
 

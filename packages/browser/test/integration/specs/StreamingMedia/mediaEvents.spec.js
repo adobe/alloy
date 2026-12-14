@@ -32,7 +32,7 @@ const getEventFromCall = (call, eventType) => {
 };
 
 describe("Streaming Media Events", () => {
-  test("media events include timestamp in xdm", async ({
+  test("media events include timestamps without inheriting persistent identities", async ({
     alloy,
     worker,
     networkRecorder,
@@ -40,6 +40,10 @@ describe("Streaming Media Events", () => {
     worker.use(mediaSessionHandler, mediaEventHandler);
 
     await alloy("configure", streamingMediaConfig);
+    await alloy("setIdentity", {
+      namespace: "CRMID",
+      identities: [{ id: "customer", primaryPriority: 1 }],
+    });
 
     await alloy("createMediaSession", {
       playerId: "player1",
@@ -76,6 +80,7 @@ describe("Streaming Media Events", () => {
     expect(sessionStartEvent).toBeDefined();
     expect(sessionStartEvent.xdm.timestamp).toBeDefined();
     expect(sessionStartEvent.xdm.eventType).toBe("media.sessionStart");
+    expect(sessionStartEvent.xdm.identityMap).toBeUndefined();
 
     await alloy("sendMediaEvent", {
       playerId: "player1",
@@ -95,6 +100,7 @@ describe("Streaming Media Events", () => {
     expect(playEvent).toBeDefined();
     expect(playEvent.xdm.timestamp).toBeDefined();
     expect(playEvent.xdm.eventType).toBe("media.play");
+    expect(playEvent.xdm.identityMap).toBeUndefined();
 
     await alloy("sendMediaEvent", {
       playerId: "player1",

@@ -24,7 +24,7 @@ import useFocusFirstError from "../utils/useFocusFirstError";
 
 const getInitialValues = ({ initInfo }) => {
   const {
-    instanceName = initInfo.extensionSettings.instances[0].name,
+    instanceName = initInfo.extensionSettings?.instances?.[0]?.name,
     renderDecisions = false,
     responseHeaders = "",
     responseBody = "",

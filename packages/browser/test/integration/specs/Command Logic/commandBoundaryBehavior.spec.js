@@ -114,7 +114,7 @@ describe("Command boundary", () => {
 
       expect(error).toBeInstanceOf(Error);
       expect(error.message).toBe(
-        "[alloy] The bogus command does not exist. List of available commands: configure, setDebug, sendConversationEvent, setConsent, createEventMergeId, getMediaAnalyticsTracker, applyPropositions, sendPushSubscription, evaluateRulesets, subscribeRulesetItems, createMediaSession, sendMediaEvent, sendEvent, applyResponse, getIdentity, appendIdentityToUrl, getLibraryInfo.",
+        "[alloy] The bogus command does not exist. List of available commands: configure, setDebug, sendConversationEvent, setConsent, createEventMergeId, getMediaAnalyticsTracker, applyPropositions, sendPushSubscription, evaluateRulesets, subscribeRulesetItems, createMediaSession, sendMediaEvent, sendEvent, applyResponse, setIdentity, resetIdentity, getIdentity, appendIdentityToUrl, getLibraryInfo.",
       );
     });
 

@@ -20,6 +20,30 @@ describe("Send Event", () => {
     getConfigOverrides = vi.fn();
   });
 
+  it.each(["replace", "merge", "ignoreDefaults"])(
+    "forwards identityMapMode %s without changing or sharing the XDM map",
+    async (identityMapMode) => {
+      const instance = vi.fn().mockResolvedValue({});
+      const action = createSendEvent({
+        instanceManager: { getInstance: () => instance },
+        sendEventCallbackStorage: { triggerEvent: vi.fn() },
+        getConfigOverrides,
+      });
+      const xdm = { identityMap: { EMAIL: [{ id: "event", primary: true }] } };
+
+      await action({ instanceName: "alloy", identityMapMode, xdm });
+
+      expect(instance).toHaveBeenCalledWith("sendEvent", {
+        identityMapMode,
+        xdm,
+        edgeConfigOverrides: undefined,
+      });
+      expect(instance.mock.calls[0][1].xdm.identityMap).not.toBe(
+        xdm.identityMap,
+      );
+    },
+  );
+
   it("executes event command and notifies sendEventCallbackStorage", () => {
     const instance = vi.fn().mockResolvedValue({ foo: "bar" });
     const instanceManager = {

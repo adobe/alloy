@@ -12,11 +12,17 @@ governing permissions and limitations under the License.
 
 import appendIdentityToUrlOptionsValidator from "./appendIdentityToUrl/appendIdentityToUrlOptionsValidator.js";
 import ecidNamespace from "../../constants/ecidNamespace.js";
+import coreNamespace from "../../constants/coreNamespace.js";
+import {
+  validateResetIdentityOptions,
+  validateSetIdentityOptions,
+} from "./validatePersistentIdentityOptions.js";
 import type {
   ComponentTools,
   Config,
   Logger,
   Response,
+  SetIdentityOptions,
 } from "../../core/types.js";
 import type { Request, RequestPayload } from "../../utils/request/types.js";
 import type { GetIdentityOptions } from "./getIdentity/createGetIdentity.js";
@@ -47,6 +53,7 @@ export interface CreateComponentOptions {
   getIdentityOptionsValidator: (
     options: unknown,
   ) => ValidatedGetIdentityOptions;
+  persistentIdentity: ComponentTools["persistentIdentity"];
   /** Passed by the component but not read. */
   config?: Config;
 }
@@ -64,6 +71,7 @@ export default ({
   logger,
   identity,
   getIdentityOptionsValidator,
+  persistentIdentity,
 }: CreateComponentOptions) => {
   let namespaces: Record<string, string> | undefined;
   let edge: Record<string, unknown> = {};
@@ -107,42 +115,78 @@ export default ({
       },
     },
     commands: {
+      setIdentity: {
+        optionsValidator: validateSetIdentityOptions,
+        run: (options: SetIdentityOptions) => {
+          persistentIdentity.set(options);
+        },
+      },
+      resetIdentity: {
+        optionsValidator: validateResetIdentityOptions,
+        run: (options: { namespaces?: string[] }) => {
+          persistentIdentity.reset(options.namespaces);
+        },
+      },
       getIdentity: {
         optionsValidator: getIdentityOptionsValidator,
         run: (options: ValidatedGetIdentityOptions) => {
           const { namespaces: requestedNamespaces } = options;
+          const snapshot = persistentIdentity.snapshot();
+          const stored = persistentIdentity.project(
+            snapshot,
+            requestedNamespaces,
+          );
           return consent
             .awaitConsent()
             .then(() => {
-              if (namespaces) {
-                return undefined;
-              }
               const ecidFromCookie = identity.getEcidFromCookie();
               if (
                 ecidFromCookie &&
-                requestedNamespaces.includes(ecidNamespace)
+                requestedNamespaces.includes(ecidNamespace) &&
+                !namespaces?.[ecidNamespace]
               ) {
                 if (!namespaces) {
                   namespaces = {};
                 }
                 namespaces[ecidNamespace] = ecidFromCookie;
-                if (requestedNamespaces.length === 1) {
-                  // If only ECID is requested, we don't need to make an acquire request
-                  // and can return immediately
-                  return undefined;
-                }
               }
-              return getIdentity(options);
+              const unresolved = requestedNamespaces.filter(
+                (namespace) =>
+                  (namespace === ecidNamespace ||
+                    namespace === coreNamespace) &&
+                  !snapshot.has(namespace) &&
+                  !namespaces?.[namespace],
+              );
+              if (unresolved.length > 0) {
+                return getIdentity({ ...options, namespaces: unresolved });
+              }
+              return undefined;
             })
             .then(() => {
               return {
-                identity: requestedNamespaces.reduce<
-                  Record<string, string | null>
-                >((acc, namespace) => {
-                  // Set above from the cookie, or by onResponse when getIdentity resolved.
-                  acc[namespace] = namespaces![namespace] || null;
-                  return acc;
-                }, {}),
+                identity: Object.fromEntries(
+                  requestedNamespaces.map((namespace) => [
+                    namespace,
+                    snapshot.has(namespace)
+                      ? stored.identity[namespace]
+                      : namespace === ecidNamespace ||
+                          namespace === coreNamespace
+                        ? namespaces?.[namespace] || null
+                        : null,
+                  ]),
+                ),
+                identityMap: Object.fromEntries(
+                  requestedNamespaces.flatMap((namespace) => {
+                    if (snapshot.has(namespace)) {
+                      return [[namespace, stored.identityMap[namespace]]];
+                    }
+                    const value =
+                      namespace === ecidNamespace || namespace === coreNamespace
+                        ? namespaces?.[namespace]
+                        : undefined;
+                    return value ? [[namespace, [{ id: value }]]] : [];
+                  }),
+                ),
                 edge,
               };
             });
@@ -154,7 +198,7 @@ export default ({
           return consent
             .withConsent()
             .then(() => {
-              if (namespaces) {
+              if (namespaces?.[ecidNamespace]) {
                 return undefined;
               }
               const ecidFromCookie = identity.getEcidFromCookie();

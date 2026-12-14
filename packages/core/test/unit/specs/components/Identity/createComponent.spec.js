@@ -14,6 +14,7 @@ import { vi, beforeEach, describe, it, expect } from "vitest";
 import createComponent from "../../../../../src/components/Identity/createComponent.js";
 import { defer } from "../../../../../src/utils/index.js";
 import flushPromiseChains from "../../../helpers/flushPromiseChains.js";
+import createPersistentIdentity from "../../../../../src/core/identity/createPersistentIdentity.js";
 
 describe("Identity::createComponent", () => {
   let addEcidQueryToPayload;
@@ -33,6 +34,7 @@ describe("Identity::createComponent", () => {
   let response;
   let component;
   let identity;
+  let persistentIdentity;
   beforeEach(() => {
     ensureSingleIdentity = vi.fn();
     addEcidQueryToPayload = vi.fn();
@@ -57,6 +59,7 @@ describe("Identity::createComponent", () => {
     };
     getIdentity = vi.fn().mockReturnValue(getIdentityDeferred.promise);
     getIdentityOptionsValidator = (options) => options;
+    persistentIdentity = createPersistentIdentity();
     component = createComponent({
       ensureSingleIdentity,
       addEcidQueryToPayload,
@@ -70,6 +73,7 @@ describe("Identity::createComponent", () => {
       logger,
       identity,
       getIdentityOptionsValidator,
+      persistentIdentity,
     });
     response = {
       getEdge: vi.fn(),
@@ -228,6 +232,7 @@ describe("Identity::createComponent", () => {
           identity: {
             ECID: "user@adobe",
           },
+          identityMap: { ECID: [{ id: "user@adobe" }] },
           edge: {
             regionId: 42,
           },
@@ -251,6 +256,7 @@ describe("Identity::createComponent", () => {
           identity: {
             CORE: "mycoreid",
           },
+          identityMap: { CORE: [{ id: "mycoreid" }] },
           edge: {
             regionId: 42,
           },
@@ -289,6 +295,7 @@ describe("Identity::createComponent", () => {
           identity: {
             ECID: "user@adobe",
           },
+          identityMap: { ECID: [{ id: "user@adobe" }] },
           edge: {
             regionId: 7,
           },
@@ -328,6 +335,7 @@ describe("Identity::createComponent", () => {
           identity: {
             CORE: "mycoreid",
           },
+          identityMap: { CORE: [{ id: "mycoreid" }] },
           edge: {
             regionId: 7,
           },
@@ -374,12 +382,66 @@ describe("Identity::createComponent", () => {
           identity: {
             ECID: "user@adobe",
           },
+          identityMap: { ECID: [{ id: "user@adobe" }] },
           edge: {
             regionId: 42,
           },
         });
       });
   });
+  it("reads a snapshot of stored identities after consent without acquiring custom namespaces", async () => {
+    persistentIdentity.set({
+      namespace: "CRMID",
+      identities: [{ id: "first" }, { id: "preferred", primaryPriority: 1 }],
+      onEventConflict: "replace",
+    });
+    const pending = component.commands.getIdentity.run({
+      namespaces: ["CRMID", "MISSING", "constructor"],
+    });
+    persistentIdentity.reset();
+    awaitConsentDeferred.resolve();
+    const result = await pending;
+    expect(result).toEqual({
+      identity: { CRMID: "preferred", MISSING: null, constructor: null },
+      identityMap: { CRMID: [{ id: "first" }, { id: "preferred" }] },
+      edge: {},
+    });
+    expect(getIdentity).not.toHaveBeenCalled();
+  });
+
+  it("acquires only unresolved SDK namespaces even when another identity is cached", async () => {
+    getNamespacesFromResponse.mockReturnValue({ ECID: "cached" });
+    component.lifecycle.onResponse({ response });
+    persistentIdentity.set({
+      namespace: "CRMID",
+      identities: [],
+      onEventConflict: "replace",
+    });
+    const pending = component.commands.getIdentity.run({
+      namespaces: ["ECID", "CORE", "CRMID", "MISSING"],
+    });
+    awaitConsentDeferred.resolve();
+    await flushPromiseChains();
+    expect(getIdentity).toHaveBeenCalledWith({ namespaces: ["CORE"] });
+    getNamespacesFromResponse.mockReturnValue({ CORE: "acquired" });
+    component.lifecycle.onResponse({ response });
+    getIdentityDeferred.resolve();
+    expect(await pending).toEqual({
+      identity: {
+        ECID: "cached",
+        CORE: "acquired",
+        CRMID: null,
+        MISSING: null,
+      },
+      identityMap: {
+        ECID: [{ id: "cached" }],
+        CORE: [{ id: "acquired" }],
+        CRMID: [],
+      },
+      edge: {},
+    });
+  });
+
   it("appendIdentityToUrl should return the unmodified url when consent is not given.", () => {
     const commandPromise = component.commands.appendIdentityToUrl.run({
       url: "myurl",

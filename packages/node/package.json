@@ -24,7 +24,7 @@
     }
   },
   "scripts": {
-    "typecheck": "tsc -p jsconfig.json"
+    "typecheck": "tsc -p jsconfig.json && tsc -p test/typecheck/tsconfig.json"
   },
   "dependencies": {
     "@adobe/alloy-core": "workspace:^"

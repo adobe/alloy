@@ -17,7 +17,7 @@ import InstanceNamePicker from "../components/instanceNamePicker";
 import RequiredComponent from "../components/requiredComponent";
 
 const getInitialValues = ({ initInfo }) => {
-  const { instanceName = initInfo.extensionSettings.instances[0].name } =
+  const { instanceName = initInfo.extensionSettings?.instances?.[0]?.name } =
     initInfo.settings ?? {};
 
   return {

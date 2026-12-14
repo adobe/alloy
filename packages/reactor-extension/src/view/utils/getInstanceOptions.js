@@ -27,7 +27,7 @@ export default (initInfo) => {
   // haven't initialized the view with proper data. In that
   // case, we'll prefer showing an empty list of options instead of
   // throwing an error.
-  const instances = initInfo.extensionSettings.instances || [];
+  const instances = initInfo.extensionSettings?.instances || [];
 
   const instanceOptions = instances.map((instance) => ({
     value: instance.name,

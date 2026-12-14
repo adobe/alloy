@@ -31,6 +31,7 @@ import {
 
 const FORM = "form";
 const DATA_ELEMENT = "dataElement";
+const ALL = "all";
 
 const StringItem = ({
   namePrefix,
@@ -137,6 +138,8 @@ ComboboxItem.propTypes = {
  * @param options.validationSchema - An ArkType validation schema to use for each
  * string in the array.
  * @param options.fieldItems
+ * @param {string} [options.allOptionLabel] Label for an option that omits the
+ * field from settings. When provided, an omitted field selects this option.
  * @returns {Form} A form field for an array of strings.
  */
 export default function fieldArray({
@@ -148,6 +151,7 @@ export default function fieldArray({
   dataElementDescription,
   validationSchema,
   fieldItems,
+  allOptionLabel,
 }) {
   const inputMethodIs = (inputMethod) => (value, ctx) =>
     parentOf(ctx)[`${name}InputMethod`] === inputMethod;
@@ -183,7 +187,10 @@ export default function fieldArray({
 
       const initialValues = {
         [name]: value,
-        [`${name}InputMethod`]: FORM,
+        [`${name}InputMethod`]:
+          allOptionLabel && initInfo.settings?.[name] === undefined
+            ? ALL
+            : FORM,
         [`${name}DataElement`]: "",
       };
 
@@ -201,7 +208,7 @@ export default function fieldArray({
         if (filteredValues.length > 0) {
           settings[name] = filteredValues;
         }
-      } else {
+      } else if (values[`${name}InputMethod`] === DATA_ELEMENT) {
         settings[name] = values[`${name}DataElement`];
       }
       return settings;
@@ -220,6 +227,7 @@ export default function fieldArray({
             orientation="horizontal"
             label={label}
             isRequired={isRequired}
+            description={allOptionLabel ? description : undefined}
           >
             <Radio data-test-id={`${namePrefix}${name}FormOption`} value={FORM}>
               Manually enter {label.toLowerCase()}.
@@ -230,6 +238,11 @@ export default function fieldArray({
             >
               Provide a data element.
             </Radio>
+            {allOptionLabel && (
+              <Radio data-test-id={`${namePrefix}${name}AllOption`} value={ALL}>
+                {allOptionLabel}
+              </Radio>
+            )}
           </FormRadioGroup>
           {inputMethod === FORM && (
             <div>
@@ -254,7 +267,7 @@ export default function fieldArray({
                         namePrefix={namePrefix}
                         name={name}
                         index={index}
-                        description={description}
+                        description={allOptionLabel ? undefined : description}
                         error={error}
                         touched={itemsTouched}
                         isLast={index === items.length - 1}

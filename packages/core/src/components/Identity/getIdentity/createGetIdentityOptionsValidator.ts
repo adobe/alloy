@@ -11,7 +11,8 @@ governing permissions and limitations under the License.
 */
 
 import { validateConfigOverride } from "../../../utils/index.js";
-import { objectOf, enumOf, arrayOf } from "../../../utils/validation/index.js";
+import { objectOf } from "../../../utils/validation/index.js";
+import { namespaceList } from "../validatePersistentIdentityOptions.js";
 import ecidNamespace from "../../../constants/ecidNamespace.js";
 import coreNamespace from "../../../constants/coreNamespace.js";
 import type { GetIdentityOptions } from "./createGetIdentity.js";
@@ -22,6 +23,7 @@ export interface ValidatedGetIdentityOptions extends GetIdentityOptions {
 
 export interface CreateGetIdentityOptionsValidatorOptions {
   thirdPartyCookiesEnabled: boolean;
+  hasStoredNamespace?: (namespace: string) => boolean;
 }
 
 /**
@@ -31,10 +33,7 @@ export interface CreateGetIdentityOptionsValidatorOptions {
  */
 
 const validator = objectOf({
-  namespaces: arrayOf(enumOf(ecidNamespace, coreNamespace))
-    .nonEmpty()
-    .uniqueItems()
-    .default([ecidNamespace]),
+  namespaces: namespaceList.default([ecidNamespace]),
   edgeConfigOverrides: validateConfigOverride,
 })
   .noUnknownFields()
@@ -44,13 +43,15 @@ const validator = objectOf({
 
 export default ({
   thirdPartyCookiesEnabled,
+  hasStoredNamespace = () => false,
 }: CreateGetIdentityOptionsValidatorOptions) => {
   return (options: unknown) => {
     // The schema above defaults `namespaces` to a non-empty string array.
     const validatedOptions = validator(options) as ValidatedGetIdentityOptions;
     if (
       !thirdPartyCookiesEnabled &&
-      validatedOptions.namespaces.includes(coreNamespace)
+      validatedOptions.namespaces.includes(coreNamespace) &&
+      !hasStoredNamespace(coreNamespace)
     ) {
       throw new Error(
         `namespaces: The ${coreNamespace} namespace cannot be requested when third-party cookies are disabled.`,
