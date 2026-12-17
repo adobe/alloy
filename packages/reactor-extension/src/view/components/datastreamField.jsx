@@ -26,7 +26,7 @@ import Copy from "@react-spectrum/s2/icons/Copy";
 import copyToClipboard from "clipboard-copy";
 import { useFieldError, useFormField } from "../forms/formContext";
 import PropTypes from "prop-types";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import DataElementSelector from "./dataElementSelector";
 import RefreshButton from "./refreshButton";
 import FormTextField from "../forms/fields/TextField";
@@ -152,18 +152,14 @@ const DatastreamField = ({
 
   const filterText =
     inputValue === unfilteredText ? "" : inputValue.trim().toLowerCase();
-  const sections = useMemo(
-    () =>
-      groups
-        .map((group) => ({
-          ...group,
-          datastreams: group.datastreams.filter((datastream) =>
-            matchesFilter(datastream, filterText),
-          ),
-        }))
-        .filter((group) => group.datastreams.length > 0),
-    [groups, filterText],
-  );
+  const sections = groups
+    .map((group) => ({
+      ...group,
+      datastreams: group.datastreams.filter((datastream) =>
+        matchesFilter(datastream, filterText),
+      ),
+    }))
+    .filter((group) => group.datastreams.length > 0);
 
   const hasSuggestions =
     catalog.isLoading || groups.some(({ datastreams }) => datastreams.length);

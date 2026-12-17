@@ -10,7 +10,6 @@ OF ANY KIND, either express or implied. See the License for the specific languag
 governing permissions and limitations under the License.
 */
 
-import { useCallback } from "react";
 import PropTypes from "prop-types";
 import {
   submitForm,
@@ -229,24 +228,21 @@ const ObjectJsonEdit = (props) => {
   const { isPartsPopulationStrategySupported, populationStrategy, items } =
     formStateNode;
 
-  const strategyOnChange = useCallback(
-    (currentValue) => {
-      if (currentValue === WHOLE) {
-        updateJsonTextarea({
-          setValue,
-          formStateNode,
-          submitForm: () => submitForm(form),
-        });
-      } else {
-        updateRows({
-          setValue: setItemsValue,
-          formStateNode,
-          submitForm: () => submitForm(form),
-        });
-      }
-    },
-    [formStateNode],
-  );
+  const strategyOnChange = (currentValue) => {
+    if (currentValue === WHOLE) {
+      updateJsonTextarea({
+        setValue,
+        formStateNode,
+        submitForm: () => submitForm(form),
+      });
+    } else {
+      updateRows({
+        setValue: setItemsValue,
+        formStateNode,
+        submitForm: () => submitForm(form),
+      });
+    }
+  };
 
   return (
     <FormElementContainer>
