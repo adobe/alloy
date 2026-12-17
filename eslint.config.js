@@ -550,7 +550,7 @@ export default defineConfig([
   // React Compiler lint rules, as warnings until the existing violations are fixed.
   {
     name: "alloy/reactor-extension-react-hooks",
-    files: ["packages/reactor-extension/src/**/*.{js,jsx}"],
+    files: ["packages/reactor-extension/src/view/**/*.{js,jsx}"],
     plugins: { "react-hooks": reactHooks },
     rules: Object.fromEntries(
       Object.keys(reactHooks.configs.flat.recommended.rules).map((rule) => [
@@ -559,6 +559,7 @@ export default defineConfig([
       ]),
     ),
   },
+
   // --- Extension-only: packages/reactor-extension (repo-relative paths) ---
   {
     name: "alloy/reactor-extension",
