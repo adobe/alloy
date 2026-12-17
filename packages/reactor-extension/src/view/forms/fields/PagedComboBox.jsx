@@ -11,12 +11,11 @@ governing permissions and limitations under the License.
 */
 
 import { ComboBoxItem, ComboBox } from "@react-spectrum/s2";
-import { useEffect } from "react";
 import PropTypes from "prop-types";
 import { useFieldError, useFormField } from "../formContext";
 import usePagedComboBox from "../../utils/usePagedComboBox";
 
-import useIsFirstRender from "../../utils/useIsFirstRender";
+import useChanged from "../../utils/useChanged";
 import Alert from "../../components/alert";
 import widthStyle from "./widthStyle";
 
@@ -34,7 +33,6 @@ const FormPagedComboBox = ({
   alertDescription,
   ...otherProps
 }) => {
-  const isFirstRender = useIsFirstRender();
   const field = useFormField(name);
   const error = useFieldError(name);
   const {
@@ -51,16 +49,12 @@ const FormPagedComboBox = ({
     firstPageCursor,
   });
 
-  useEffect(() => {
-    if (!isFirstRender) {
-      field.handleChange(pagedComboBox.selectedItem);
-    }
+  useChanged(() => {
+    field.handleChange(pagedComboBox.selectedItem);
   }, [getKey(pagedComboBox.selectedItem)]);
 
-  useEffect(() => {
-    if (!isFirstRender) {
-      pagedComboBox.clear();
-    }
+  useChanged(() => {
+    pagedComboBox.clear();
   }, dependencies);
 
   if (dependencies.length > 0 && !dependencies.find((d) => d)) {

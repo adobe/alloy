@@ -15,6 +15,7 @@ import { defineProject } from "vitest/config";
 import { sourceConditionResolve } from "../../vitest.shared.js";
 import { playwright } from "@vitest/browser-playwright";
 import react from "@vitejs/plugin-react";
+import { babel as rollupBabel } from "@rollup/plugin-babel";
 import macros from "unplugin-parcel-macros";
 import alloyBundle from "./test/runtime/plugins/alloyBundle.js";
 const isCi = !!process.env.CI;
@@ -51,6 +52,20 @@ export const reactorExtensionTestProjects = [
       // Must run before @vitejs/plugin-react so the S2 `style()` macro is
       // evaluated at build time (parity with Parcel's native macro support).
       macros.vite(),
+      // Compile the views like the production build does (see the root
+      // babel.config.json), so tests run the code that ships.
+      {
+        enforce: "pre",
+        ...rollupBabel({
+          babelHelpers: "bundled",
+          babelrc: false,
+          configFile: false,
+          include: ["**/reactor-extension/src/view/**"],
+          extensions: [".js", ".jsx"],
+          parserOpts: { plugins: ["jsx"] },
+          plugins: ["babel-plugin-react-compiler"],
+        }),
+      },
       react({
         jsxRuntime: "automatic",
       }),
@@ -68,6 +83,7 @@ export const reactorExtensionTestProjects = [
       include: [
         "@react-spectrum/s2/illustrations/linear/Error",
         "react-dom/client",
+        "react/compiler-runtime",
       ],
     },
     test: {

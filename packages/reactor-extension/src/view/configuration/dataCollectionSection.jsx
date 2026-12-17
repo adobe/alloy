@@ -273,14 +273,15 @@ export const bridge = {
 
 const DataCollectionSection = ({ instanceFieldName }) => {
   const form = useFormContext();
-  const field = (name) => useFieldValue(`${instanceFieldName}.${name}`);
   const instanceValues = {
-    clickCollection: field("clickCollection"),
-    onBeforeLinkClickSendInitiallySpecified: field(
-      "onBeforeLinkClickSendInitiallySpecified",
+    clickCollection: useFieldValue(`${instanceFieldName}.clickCollection`),
+    onBeforeLinkClickSendInitiallySpecified: useFieldValue(
+      `${instanceFieldName}.onBeforeLinkClickSendInitiallySpecified`,
     ),
-    linkCallbackType: field("linkCallbackType"),
-    contextGranularity: field("contextGranularity"),
+    linkCallbackType: useFieldValue(`${instanceFieldName}.linkCallbackType`),
+    contextGranularity: useFieldValue(
+      `${instanceFieldName}.contextGranularity`,
+    ),
   };
   const instanceDefaults = bridge.getInstanceDefaults();
   const activityCollectorEnabled = useFieldValue(

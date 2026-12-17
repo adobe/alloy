@@ -30,7 +30,7 @@ import {
  * @param {string} options.imsAccess The IMS access token.
  * @param {string} options.edgeConfigId The ID of the datastream.
  * @param {string} options.sandbox The sandbox containing the datastream.
- * @param {{ current: { [key: string]: any } }} options.requestCache
+ * @param {Map<string, Promise<any>>} options.requestCache
  * @returns {{ result: any, isLoading: boolean, error: any }}
  */
 export const useFetchConfig = ({
@@ -44,17 +44,16 @@ export const useFetchConfig = ({
   const cacheKey = `${authOrgId}-${sandbox}-${edgeConfigId}`;
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [settledKey, setSettledKey] = useState(null);
+  const isEnabled = Boolean(
+    authOrgId === configOrgId && edgeConfigId && sandbox && imsAccess,
+  );
   useEffect(() => {
-    if (authOrgId !== configOrgId || !edgeConfigId || !sandbox || !imsAccess) {
-      setResult(null);
-      return;
+    if (!isEnabled) {
+      return undefined;
     }
-    setIsLoading(true);
-    let request;
-    if (requestCache.current[cacheKey]) {
-      request = requestCache.current[cacheKey];
-    } else {
+    let request = requestCache.get(cacheKey);
+    if (!request) {
       request = fetchConfig({
         orgId: authOrgId,
         imsAccess,
@@ -62,22 +61,36 @@ export const useFetchConfig = ({
         sandbox,
         signal: null,
       });
-      requestCache.current[cacheKey] = request;
+      requestCache.set(cacheKey, request);
     }
+    let isCurrent = true;
     request
       .then((response) => {
-        const { data: { settings = {} } = {} } = response;
-        setResult(settings);
-        setError(null);
+        if (isCurrent) {
+          const { data: { settings = {} } = {} } = response;
+          setResult(settings);
+          setError(null);
+        }
       })
       .catch((err) => {
-        setError(err);
+        if (isCurrent) {
+          setError(err);
+        }
       })
       .finally(() => {
-        setIsLoading(false);
+        if (isCurrent) {
+          setSettledKey(cacheKey);
+        }
       });
+    return () => {
+      isCurrent = false;
+    };
   }, [authOrgId, configOrgId, imsAccess, edgeConfigId, sandbox]);
-  return { result, isLoading, error };
+  return {
+    result: isEnabled ? result : null,
+    isLoading: isEnabled && settledKey !== cacheKey,
+    error,
+  };
 };
 
 /**
@@ -93,7 +106,7 @@ export const useFetchConfig = ({
  * @param {Record<string, any> | undefined} apiResult
  * @returns {Readonly<Record<string, Readonly<{ fieldName: string, value: boolean | undefined }>>>}
  */
-const getServiceStatus = (apiResult) =>
+export const getServiceStatus = (apiResult) =>
   Object.freeze({
     com_adobe_experience_platform: {
       fieldName: "com_adobe_experience_platform.enabled",
@@ -166,11 +179,6 @@ const getServiceStatus = (apiResult) =>
 export const useOverridesForm = ({ prefix, defaults }) => {
   const form = useFormContext();
 
-  const useServiceStatus = (apiResult) => {
-    const serviceStatus = getServiceStatus(apiResult);
-    return serviceStatus;
-  };
-
   /**
    * @param {string} prefixWithEnv
    * @returns {(shortPropName: string, serviceIsEnabled: boolean | undefined) => boolean}
@@ -239,7 +247,6 @@ export const useOverridesForm = ({ prefix, defaults }) => {
   };
 
   return {
-    useServiceStatus,
     createIsDisabled,
     onDisable,
     onCopy,

@@ -23,6 +23,13 @@ const identity = (value) => value;
  * @param {Function} [select]
  * @returns {any} The value of the field, or the selected value.
  */
+export const useFieldValues = (fieldNames) => {
+  const form = useFormContext();
+  return useStore(form.store, (state) =>
+    fieldNames.map((fieldName) => getBy(state.values, fieldName)),
+  );
+};
+
 export const useFieldValue = (fieldName, select = identity) => {
   const form = useFormContext();
   return useStore(form.store, (state) =>

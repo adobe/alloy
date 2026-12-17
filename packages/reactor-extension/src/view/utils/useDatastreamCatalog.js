@@ -52,6 +52,8 @@ const fetchAllConfigs = async ({ orgId, imsAccess, sandbox, signal }) => {
   return datastreams;
 };
 
+const DISABLED_STATE = { groups: [], isLoading: false, error: null };
+
 const compareSandboxes = (a, b) =>
   Number(Boolean(b.isDefault)) - Number(Boolean(a.isDefault)) ||
   a.title.localeCompare(b.title);
@@ -77,7 +79,6 @@ export const useDatastreamCatalog = ({
 
   useEffect(() => {
     if (!isEnabled) {
-      setState({ groups: [], isLoading: false, error: null });
       return undefined;
     }
     const controller = new AbortController();
@@ -155,7 +156,7 @@ export const useDatastreamCatalog = ({
   }, [orgId, imsAccess, isEnabled, reloadCount]);
 
   return {
-    ...state,
+    ...(isEnabled ? state : DISABLED_STATE),
     reload: () => setReloadCount((count) => count + 1),
   };
 };

@@ -145,8 +145,8 @@ export default function comboBox({
       [name]: fieldSchema,
     },
     Component: ({ namePrefix = "", hideLabel = false }) => {
+      const value = useFieldValue(`${namePrefix}${name}`) ?? "";
       if (dataElementSupported) {
-        const value = useFieldValue(`${namePrefix}${name}`) ?? "";
         return (
           <DataElementSelector>
             <InnerComponent

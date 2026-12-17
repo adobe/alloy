@@ -63,6 +63,28 @@ export const scrollNodeIntoView = (nodeId) => {
 /**
  * Displays the XDM object as a tree.
  */
+// The tree calls `title` as a plain function, so a component passed there
+// would run outside of React's render and break its hooks.
+const renderNodeTitle = ({
+  id,
+  displayName,
+  type,
+  populationAmount,
+  error,
+  infoTip,
+  clear,
+}) => (
+  <XdmTreeNodeTitle
+    id={id}
+    displayName={displayName}
+    type={type}
+    populationAmount={populationAmount}
+    error={error}
+    infoTip={infoTip}
+    clear={clear}
+  />
+);
+
 const XdmTree = ({
   selectedNodeId,
   expandedNodeIds,
@@ -76,7 +98,7 @@ const XdmTree = ({
   const touched = useStore(form.store, selectBlurredTree);
 
   const treeStructure = generateTreeStructure({
-    treeNodeComponent: XdmTreeNodeTitle,
+    treeNodeComponent: renderNodeTitle,
     formState,
     errors,
     touched,

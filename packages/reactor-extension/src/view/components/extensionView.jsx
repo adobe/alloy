@@ -29,6 +29,26 @@ import {
   getErrors as getSchemaErrors,
 } from "../forms/validation";
 
+// Holds what the view registers through `registerImperativeFormApi`. It is
+// mutated outside of render, so it lives in a closure rather than in React state.
+const createViewRegistration = () => {
+  let registration;
+  return {
+    get: () => registration,
+    register: (api) => {
+      registration = registration || {};
+      registration.getSettings = api.getSettings;
+      registration.validateFormState = api.validateFormState;
+      registration.validationSchema = api.validationSchema;
+      registration.getValidationSchema = api.getValidationSchema;
+      registration.validateNonFormState = api.validateNonFormState;
+    },
+    setValidationSchema: (schema) => {
+      registration.validationSchema = schema;
+    },
+  };
+};
+
 const ExtensionView = ({
   render,
   getInitialValues,
@@ -41,13 +61,13 @@ const ExtensionView = ({
   const reportAsyncError = useReportAsyncError();
   const [initInfo, setInitInfo] = useState();
   const [canRenderView, setCanRenderView] = useState(false);
-  const viewRegistrationRef = useRef();
+  const [viewRegistration] = useState(createViewRegistration);
   const getInitialValuesPromiseRef = useRef();
   const hasValuesRef = useRef(false);
 
   const resolveValidationSchema = () => {
     const { getValidationSchema: getSchema, validationSchema: schema } =
-      viewRegistrationRef.current ?? {};
+      viewRegistration.get() ?? {};
 
     if (schema) {
       return schema;
@@ -55,7 +75,7 @@ const ExtensionView = ({
     if (getSchema && initInfo) {
       try {
         const newSchema = getSchema({ initInfo });
-        viewRegistrationRef.current.validationSchema = newSchema;
+        viewRegistration.setValidationSchema(newSchema);
         return newSchema;
       } catch (e) {
         reportAsyncError(e);
@@ -71,7 +91,7 @@ const ExtensionView = ({
         ...getFieldValidatorErrors(form, values),
         ...(schema ? getSchemaErrors(schema, values) : {}),
         ...flattenErrors(
-          viewRegistrationRef.current?.validateFormState?.({ values }),
+          viewRegistration.get()?.validateFormState?.({ values }),
         ),
       };
     } catch {
@@ -107,17 +127,17 @@ const ExtensionView = ({
   };
 
   const myValidateNonFormState = async () => {
-    if (!viewRegistrationRef.current) {
+    if (!viewRegistration.get()) {
       // If the view hasn't registered yet, we don't want to consider
       // it valid.
       return false;
     }
 
-    if (!viewRegistrationRef.current.validateNonFormState) {
+    if (!viewRegistration.get().validateNonFormState) {
       return true;
     }
 
-    return viewRegistrationRef.current.validateNonFormState();
+    return viewRegistration.get().validateNonFormState();
   };
 
   useExtensionBridge({
@@ -126,12 +146,12 @@ const ExtensionView = ({
       setInitInfo(_initInfo);
     },
     async getSettings() {
-      if (!viewRegistrationRef.current || !hasValuesRef.current) {
+      if (!viewRegistration.get() || !hasValuesRef.current) {
         return {};
       }
 
       try {
-        return await viewRegistrationRef.current.getSettings({
+        return await viewRegistration.get().getSettings({
           initInfo,
           values: form.state.values,
         });
@@ -154,17 +174,10 @@ const ExtensionView = ({
     },
   });
 
-  const registerImperativeFormApi = (api) => {
-    viewRegistrationRef.current = viewRegistrationRef.current || {};
-    viewRegistrationRef.current.getSettings = api.getSettings;
-    viewRegistrationRef.current.validateFormState = api.validateFormState;
-    viewRegistrationRef.current.validationSchema = api.validationSchema;
-    viewRegistrationRef.current.getValidationSchema = api.getValidationSchema;
-    viewRegistrationRef.current.validateNonFormState = api.validateNonFormState;
-  };
+  const registerImperativeFormApi = viewRegistration.register;
 
-  if (getSettings) {
-    useEffect(() => {
+  useEffect(() => {
+    if (getSettings) {
       registerImperativeFormApi({
         getSettings,
         validateFormState,
@@ -172,10 +185,10 @@ const ExtensionView = ({
         getValidationSchema,
         validateNonFormState,
       });
-    }, []);
-  }
-  if (getInitialValues) {
-    useEffect(() => {
+    }
+  }, []);
+  useEffect(() => {
+    if (getInitialValues) {
       const getData = async () => {
         if (initInfo) {
           try {
@@ -195,8 +208,8 @@ const ExtensionView = ({
       };
 
       getData();
-    }, [initInfo]);
-  }
+    }
+  }, [initInfo]);
 
   useEffect(() => {
     if (canRenderView) {

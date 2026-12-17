@@ -547,16 +547,15 @@ export default defineConfig([
     },
   },
 
-  // React Compiler lint rules, as warnings until the existing violations are fixed.
+  // Rules the React Compiler relies on. exhaustive-deps is not one of them.
   {
-    name: "alloy/reactor-extension-react-hooks",
+    name: "alloy/reactor-extension-react-compiler",
     files: ["packages/reactor-extension/src/view/**/*.{js,jsx}"],
     plugins: { "react-hooks": reactHooks },
     rules: Object.fromEntries(
-      Object.keys(reactHooks.configs.flat.recommended.rules).map((rule) => [
-        rule,
-        "warn",
-      ]),
+      Object.keys(reactHooks.configs.flat.recommended.rules)
+        .filter((rule) => rule !== "react-hooks/exhaustive-deps")
+        .map((rule) => [rule, "error"]),
     ),
   },
 
