@@ -1,0 +1,8 @@
+{
+  "overrides": [
+    {
+      "test": "./packages/reactor-extension/src/view",
+      "plugins": ["babel-plugin-react-compiler"]
+    }
+  ]
+}

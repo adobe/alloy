@@ -17,6 +17,7 @@ import compatPlugin from "eslint-plugin-compat";
 import importPlugin from "eslint-plugin-import";
 import eslintPluginPrettierRecommended from "eslint-plugin-prettier/recommended";
 import react from "eslint-plugin-react";
+import reactHooks from "eslint-plugin-react-hooks";
 import jsxA11y from "eslint-plugin-jsx-a11y";
 import unusedImports from "eslint-plugin-unused-imports";
 import testingLibrary from "eslint-plugin-testing-library";
@@ -546,6 +547,18 @@ export default defineConfig([
     },
   },
 
+  // React Compiler lint rules, as warnings until the existing violations are fixed.
+  {
+    name: "alloy/reactor-extension-react-hooks",
+    files: ["packages/reactor-extension/src/**/*.{js,jsx}"],
+    plugins: { "react-hooks": reactHooks },
+    rules: Object.fromEntries(
+      Object.keys(reactHooks.configs.flat.recommended.rules).map((rule) => [
+        rule,
+        "warn",
+      ]),
+    ),
+  },
   // --- Extension-only: packages/reactor-extension (repo-relative paths) ---
   {
     name: "alloy/reactor-extension",
