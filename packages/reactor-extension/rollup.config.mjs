@@ -13,10 +13,12 @@ governing permissions and limitations under the License.
 import resolve from "@rollup/plugin-node-resolve";
 import commonjs from "@rollup/plugin-commonjs";
 
+// The packaged extension runs this file from its own node_modules, and @adobe/alloy does not export its rollup config.
 import {
   typeScriptSourcePlugins,
   sourceExportConditions,
-} from "@adobe/alloy/rollup.config.js";
+  // eslint-disable-next-line import/no-relative-packages -- file path is deliberate, see above
+} from "./node_modules/@adobe/alloy/rollup.config.js";
 
 export default [
   {

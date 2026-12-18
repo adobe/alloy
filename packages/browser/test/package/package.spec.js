@@ -220,7 +220,7 @@ describe("@adobe/alloy npm package", () => {
 
   test("gives every JavaScript export alloy-source, types and default", () => {
     const entries = Object.entries(manifest.exports).filter(
-      ([key]) => !key.endsWith(".json") && key !== "./rollup.config.js",
+      ([key]) => !key.endsWith(".json"),
     );
     expect(entries.length).toBeGreaterThan(0);
     entries.forEach(([, value]) => {
