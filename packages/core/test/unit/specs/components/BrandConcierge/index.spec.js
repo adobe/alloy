@@ -10,19 +10,18 @@ OF ANY KIND, either express or implied. See the License for the specific languag
 governing permissions and limitations under the License.
 */
 
-import { vi, beforeEach, afterEach, describe, it, expect } from "vitest";
+import { vi, beforeEach, describe, it, expect } from "vitest";
 import createConciergeComponent from "../../../../../src/components/BrandConcierge/index.js";
 import testConfigValidators from "../../../helpers/testConfigValidators.js";
 
 describe("BrandConcierge", () => {
   let mockDependencies;
-  let originalFetch;
+  let locationSearch;
   let createSendConversationEvent;
 
   beforeEach(() => {
     createSendConversationEvent = vi.fn().mockReturnValue(vi.fn());
-    originalFetch = window.fetch;
-    window.fetch = vi.fn();
+    locationSearch = "";
 
     mockDependencies = {
       createSendConversationEvent,
@@ -66,14 +65,10 @@ describe("BrandConcierge", () => {
       apexDomain: "adobe.com",
       platformServices: {
         globals: {
-          getLocationSearch: () => window.location.search,
+          getLocationSearch: () => locationSearch,
         },
       },
     };
-  });
-
-  afterEach(() => {
-    window.fetch = originalFetch;
   });
 
   it("creates a brand concierge component", () => {
@@ -171,28 +166,8 @@ describe("BrandConcierge", () => {
   });
 
   describe("onBeforeEvent lifecycle", () => {
-    let originalSearch;
-    let originalState;
-
-    beforeEach(() => {
-      originalSearch = window.location.search;
-      originalState = window.history.state;
-    });
-
-    afterEach(() => {
-      window.history.replaceState(
-        originalState,
-        "",
-        window.location.pathname + originalSearch,
-      );
-    });
-
     it("merges referringSource into XDM when collectSources is true and query param exists", () => {
-      window.history.replaceState(
-        {},
-        "",
-        "?adobe_brand_concierge_source=email_campaign",
-      );
+      locationSearch = "?adobe_brand_concierge_source=email_campaign";
 
       const component = createConciergeComponent({
         ...mockDependencies,
@@ -214,11 +189,7 @@ describe("BrandConcierge", () => {
     });
 
     it("does not merge referringSource when collectSources is false", () => {
-      window.history.replaceState(
-        {},
-        "",
-        "?adobe_brand_concierge_source=email_campaign",
-      );
+      locationSearch = "?adobe_brand_concierge_source=email_campaign";
 
       const component = createConciergeComponent({
         ...mockDependencies,
@@ -238,11 +209,7 @@ describe("BrandConcierge", () => {
     });
 
     it("does not merge referringSource when collectSources is not configured", () => {
-      window.history.replaceState(
-        {},
-        "",
-        "?adobe_brand_concierge_source=email_campaign",
-      );
+      locationSearch = "?adobe_brand_concierge_source=email_campaign";
 
       const component = createConciergeComponent(mockDependencies);
 
@@ -253,7 +220,7 @@ describe("BrandConcierge", () => {
     });
 
     it("does not merge referringSource when collectSources is true but query param is not present", () => {
-      window.history.replaceState({}, "", "?other=value");
+      locationSearch = "?other=value";
 
       const component = createConciergeComponent({
         ...mockDependencies,

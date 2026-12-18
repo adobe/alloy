@@ -433,36 +433,6 @@ export default defineConfig([
     },
   },
   {
-    // TODO(UJS): these core component tests still assume browser globals
-    // (window/document); migrate them to platformServices mocks. Declare the
-    // globals so no-undef still catches genuine typos here, and surface the
-    // leakage via no-restricted-globals warnings so the migration debt stays
-    // visible without failing CI.
-    name: "alloy/core-tests-browser-leakage",
-    files: [
-      "packages/core/test/**/specs/components/BrandConcierge/**/*.{cjs,js,mjs,jsx}",
-      "packages/core/test/**/specs/components/RulesEngine/**/*.{cjs,js,mjs,jsx}",
-    ],
-    languageOptions: {
-      globals: { ...globals.browser },
-    },
-    rules: {
-      "no-restricted-globals": [
-        "warn",
-        {
-          name: "window",
-          message:
-            "Use platformServices mocks instead of browser globals in core tests. See UNIVERSAL_JS_MIGRATION.md.",
-        },
-        {
-          name: "document",
-          message:
-            "Use platformServices mocks instead of browser globals in core tests. See UNIVERSAL_JS_MIGRATION.md.",
-        },
-      ],
-    },
-  },
-  {
     name: "alloy/node-sandbox",
     files: ["sandboxes/node/src/**/*.{cjs,js,mjs}"],
     settings: {
