@@ -10,7 +10,7 @@ OF ANY KIND, either express or implied. See the License for the specific languag
 governing permissions and limitations under the License.
 */
 
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import createPagedLoader, { IDLE } from "./createPagedLoader";
 
 // The latest state is kept in this closure, outside React, so event handlers
@@ -155,11 +155,14 @@ const usePagedComboBox = ({
     store.configure({ getKey, getLabel }, loadItems);
   });
 
-  useEffect(() => {
+  const loadFirstPage = useEffectEvent(() => {
     // if firstPage wasn't already loaded, go ahead and load it.
     if (!firstPage) {
       store.load();
     }
+  });
+  useEffect(() => {
+    loadFirstPage();
   }, []);
 
   return {

@@ -85,7 +85,15 @@ export const useFetchConfig = ({
     return () => {
       isCurrent = false;
     };
-  }, [authOrgId, configOrgId, imsAccess, edgeConfigId, sandbox]);
+  }, [
+    isEnabled,
+    cacheKey,
+    requestCache,
+    authOrgId,
+    imsAccess,
+    edgeConfigId,
+    sandbox,
+  ]);
   return {
     result: isEnabled ? result : null,
     isLoading: isEnabled && settledKey !== cacheKey,

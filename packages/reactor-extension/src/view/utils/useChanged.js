@@ -25,6 +25,8 @@ const useChanged = (effect, dependencies) => {
       return;
     }
     effect();
+    // The dependencies are supplied by the caller, so they cannot be listed here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, dependencies);
 };
 

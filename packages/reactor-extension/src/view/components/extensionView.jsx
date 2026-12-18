@@ -10,7 +10,7 @@ OF ANY KIND, either express or implied. See the License for the specific languag
 governing permissions and limitations under the License.
 */
 
-import { useState, useRef, useEffect } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import PropTypes from "prop-types";
 
 import { useForm } from "@tanstack/react-form";
@@ -176,7 +176,7 @@ const ExtensionView = ({
 
   const registerImperativeFormApi = viewRegistration.register;
 
-  useEffect(() => {
+  const registerApi = useEffectEvent(() => {
     if (getSettings) {
       registerImperativeFormApi({
         getSettings,
@@ -186,8 +186,11 @@ const ExtensionView = ({
         validateNonFormState,
       });
     }
-  }, []);
+  });
   useEffect(() => {
+    registerApi();
+  }, []);
+  const loadInitialValues = useEffectEvent(() => {
     if (getInitialValues) {
       const getData = async () => {
         if (initInfo) {
@@ -209,6 +212,9 @@ const ExtensionView = ({
 
       getData();
     }
+  });
+  useEffect(() => {
+    loadInitialValues();
   }, [initInfo]);
 
   useEffect(() => {

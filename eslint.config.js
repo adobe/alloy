@@ -547,16 +547,10 @@ export default defineConfig([
     },
   },
 
-  // Rules the React Compiler relies on. exhaustive-deps is not one of them.
   {
-    name: "alloy/reactor-extension-react-compiler",
+    ...reactHooks.configs.flat.recommended,
+    name: "alloy/reactor-extension-react-hooks",
     files: ["packages/reactor-extension/src/view/**/*.{js,jsx}"],
-    plugins: { "react-hooks": reactHooks },
-    rules: Object.fromEntries(
-      Object.keys(reactHooks.configs.flat.recommended.rules)
-        .filter((rule) => rule !== "react-hooks/exhaustive-deps")
-        .map((rule) => [rule, "error"]),
-    ),
   },
 
   // --- Extension-only: packages/reactor-extension (repo-relative paths) ---

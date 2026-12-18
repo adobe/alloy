@@ -26,7 +26,7 @@ import Copy from "@react-spectrum/s2/icons/Copy";
 import copyToClipboard from "clipboard-copy";
 import { useFieldError, useFormField } from "../forms/formContext";
 import PropTypes from "prop-types";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import DataElementSelector from "./dataElementSelector";
 import RefreshButton from "./refreshButton";
 import FormTextField from "../forms/fields/TextField";
@@ -114,15 +114,20 @@ const DatastreamField = ({
     if (matchedSandboxName && matchedSandboxName !== sandbox) {
       setSandbox(matchedSandboxName);
     }
-  }, [matchedSandboxName, sandbox]);
+  }, [matchedSandboxName, sandbox, setSandbox]);
 
   // A saved sandbox is kept for an unchanged value that can't be found (the
   // user may lack access to it), but a new value's sandbox must come from the
   // datastream list.
   const savedValue = useRef(value);
-  useEffect(() => {
-    if (value !== savedValue.current && !match && sandbox !== "") {
+  const clearUnmatchedSandbox = useEffectEvent(() => {
+    if (!match && sandbox !== "") {
       setSandbox("");
+    }
+  });
+  useEffect(() => {
+    if (value !== savedValue.current) {
+      clearUnmatchedSandbox();
     }
   }, [value]);
 

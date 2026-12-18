@@ -10,7 +10,7 @@ OF ANY KIND, either express or implied. See the License for the specific languag
 governing permissions and limitations under the License.
 */
 
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { useStore } from "@tanstack/react-form";
 import { useFormContext } from "../forms/formContext";
 
@@ -39,7 +39,7 @@ export default () => {
   const timeoutIdRef = useRef(null);
   const rafIdRef = useRef(null);
 
-  useEffect(() => {
+  const onSubmitSettled = useEffectEvent(() => {
     // Only process when:
     // 1. A new submit attempt has been made (submitCount changed)
     // 2. Form is no longer submitting (validation complete)
@@ -128,6 +128,9 @@ export default () => {
         }, 150); // Wait 150ms for state updates + remounting
       });
     }
+  });
+  useEffect(() => {
+    onSubmitSettled();
   }, [submitCount, isSubmitting]);
 
   // Cleanup on unmount

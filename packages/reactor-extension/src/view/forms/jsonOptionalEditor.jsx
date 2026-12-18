@@ -10,7 +10,7 @@ OF ANY KIND, either express or implied. See the License for the specific languag
 governing permissions and limitations under the License.
 */
 
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { Radio } from "@react-spectrum/s2";
 import { submitForm, useFormContext } from "./formContext";
 import { useFieldValue } from "../utils/useFieldValue";
@@ -124,7 +124,7 @@ export default function jsonOptionalEditor(
       const setWholeValue = (newValue) =>
         form.setFieldValue(`${namePrefix}${name}Whole`, newValue);
       const lastOptionValue = useRef(optionValue);
-      useEffect(() => {
+      const onOptionChange = useEffectEvent(() => {
         if (optionValue === PARTS && lastOptionValue.current === WHOLE) {
           Promise.resolve()
             .then(() => {
@@ -161,6 +161,9 @@ export default function jsonOptionalEditor(
           submitForm(form);
         }
         lastOptionValue.current = optionValue;
+      });
+      useEffect(() => {
+        onOptionChange();
       }, [optionValue]);
       return (
         <FormElementContainer>
