@@ -212,6 +212,9 @@ importers:
       '@octokit/rest':
         specifier: ^22.0.1
         version: 22.0.1
+      '@react-spectrum/s2':
+        specifier: ^1.7.1
+        version: 1.7.1(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
       '@types/node':
         specifier: ^25.6.0
         version: 25.6.2
@@ -287,6 +290,12 @@ importers:
       prettier:
         specifier: ^3.8.3
         version: 3.8.3
+      react:
+        specifier: ^19.2.0
+        version: 19.2.0
+      react-dom:
+        specifier: ^19.2.0
+        version: 19.2.0(react@19.2.0)
       semver:
         specifier: ^7.8.6
         version: 7.8.6
