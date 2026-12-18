@@ -12,7 +12,7 @@ governing permissions and limitations under the License.
 
 import PropTypes from "prop-types";
 import { required, shape, when } from "../forms/validation";
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { setFieldBlurred, useFormContext } from "../forms/formContext";
 import { useFieldValue } from "../utils/useFieldValue";
 import { Content, Link } from "@react-spectrum/s2";
@@ -95,7 +95,7 @@ const PushNotificationsSection = ({ instanceFieldName }) => {
   const form = useFormContext();
   const prevEnabled = useRef(pushNotificationsComponentEnabled);
 
-  useEffect(() => {
+  const onEnabledChange = useEffectEvent(() => {
     if (pushNotificationsComponentEnabled && !prevEnabled.current) {
       PUSH_NOTIFICATIONS_FIELDS.forEach((field) => {
         setFieldBlurred(
@@ -106,6 +106,9 @@ const PushNotificationsSection = ({ instanceFieldName }) => {
       });
     }
     prevEnabled.current = pushNotificationsComponentEnabled;
+  });
+  useEffect(() => {
+    onEnabledChange();
   }, [pushNotificationsComponentEnabled]);
 
   if (!pushNotificationsComponentEnabled) {

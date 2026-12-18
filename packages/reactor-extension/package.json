@@ -43,6 +43,7 @@
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
+    "@adobe/alloy-vitest-config": "workspace:*",
     "@adobe/auth-token": "^1.0.1",
     "@adobe/reactor-packager": "^4.4.0",
     "@adobe/reactor-releaser": "4.0.0",
@@ -65,7 +66,6 @@
     "ajv-draft-04": "^1.0.0",
     "ajv-formats": "^3.0.1",
     "archiver": "^7.0.1",
-    "babel-plugin-jsx-remove-data-test-id": "^3.0.0",
     "concurrently": "^9.2.5",
     "parcel": "^2.16.1",
     "parcel-transformer-extension-name": "workspace:parcel-transformer-extension-name",

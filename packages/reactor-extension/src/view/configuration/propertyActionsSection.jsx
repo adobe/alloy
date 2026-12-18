@@ -9,7 +9,7 @@ OF ANY KIND, either express or implied. See the License for the specific languag
 governing permissions and limitations under the License.
 */
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect } from "react";
 
 import {
   Accordion,
@@ -202,7 +202,7 @@ const PropertyActionsSection = ({ initInfo }) => {
     setDialogVisible(false);
   };
 
-  const startRun = useCallback(async () => {
+  const startRun = async () => {
     const controller = new AbortController();
     abortControllerRef.current = controller;
 
@@ -255,7 +255,7 @@ const PropertyActionsSection = ({ initInfo }) => {
     abortControllerRef.current = null;
     setResult(runResult);
     setStatus(STATUS.SUMMARY);
-  }, [initInfo]);
+  };
 
   const cancelRun = () => {
     if (abortControllerRef.current) {

@@ -300,6 +300,11 @@ const XdmObject = ({ initInfo, context, form }) => {
       context.schema = null;
       setSelectedNodeId(null);
 
+      if (!selectedSchema) {
+        abortPreviousRequestsAndCreateSignal();
+        return;
+      }
+
       const signal = abortPreviousRequestsAndCreateSignal();
       const newSchema = await fetchSchema({
         orgId,

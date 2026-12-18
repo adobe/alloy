@@ -10,9 +10,127 @@ OF ANY KIND, either express or implied. See the License for the specific languag
 governing permissions and limitations under the License.
 */
 
-import { useRef } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useState } from "react";
 import createPagedLoader, { IDLE } from "./createPagedLoader";
-import useForceRender from "./useForceRender";
+
+// The latest state is kept in this closure, outside React, so event handlers
+// and loader callbacks can read it right after writing it, without waiting for
+// a render. Every change is published to `publish`, which is what the
+// component renders from.
+const createStore = ({
+  initialView,
+  publish,
+  firstPage,
+  firstPageCursor,
+  getKey,
+  getLabel,
+  loadItems,
+}) => {
+  let accessors = { getKey, getLabel };
+  let latest = initialView;
+  let isFiltered = false;
+  let hasLoadedFirstPage = false;
+
+  const update = (changes) => {
+    latest = { ...latest, ...changes };
+    publish(latest);
+  };
+
+  const unfilteredLoader = createPagedLoader({
+    firstPage,
+    firstPageCursor,
+    loadItems,
+    setData: ({ items, state }) => {
+      if (!isFiltered) {
+        update({ items, loadingState: state });
+      }
+    },
+  });
+  const filteredLoader = createPagedLoader({
+    loadItems,
+    setData: ({ items, state }) => {
+      if (isFiltered) {
+        update({ items, loadingState: state });
+      }
+    },
+  });
+
+  const getItem = (key) => {
+    // Sometimes getItem is called with a key that doesn't match an item in
+    // the items, but instead matches the currently selected item.
+    // For example, if a user changes the filter text and then blurs off the ComboBox
+    // without selecting a new item, onSelectionChange will be called with the key
+    // of the item that was already selected. However, our list of items
+    // may not contain the item that's selected. This would occur for example,
+    // if the user typed "X" and our currently selected item didn't have an
+    // X in its label, then the user blurred off the ComboBox. In this case,
+    // our list of items would only contain items that have an X in their label.
+    // For this reason, we _also_ need to check our currently selected item.
+    const { selectedItem, items } = latest;
+    if (selectedItem && accessors.getKey(selectedItem) === key) {
+      return selectedItem;
+    }
+    return items.find((item) => key === accessors.getKey(item));
+  };
+
+  return {
+    // Called after every render because accessors and loadItems may change.
+    configure: (newAccessors, loadItemsFn) => {
+      accessors = newAccessors;
+      unfilteredLoader.setLoadItems(loadItemsFn);
+      filteredLoader.setLoadItems(loadItemsFn);
+    },
+    // Effects run twice under StrictMode; only request the first page once.
+    load: () => {
+      if (!hasLoadedFirstPage) {
+        hasLoadedFirstPage = true;
+        unfilteredLoader.reload();
+      }
+    },
+    clear: () => {
+      isFiltered = false;
+      update({ selectedItem: null, inputValue: "" });
+      unfilteredLoader.reload();
+    },
+    onInputChange: (inputText) => {
+      update({ inputValue: inputText });
+      if (inputText === "") {
+        // if the whole input text is blanked out, show the saved unfiltered results.
+        isFiltered = false;
+        unfilteredLoader.activate();
+      } else {
+        isFiltered = true;
+        filteredLoader.filter(inputText, latest.items);
+      }
+    },
+    onSelectionChange: (key) => {
+      const newlySelectedItem = getItem(key);
+      isFiltered = false;
+      update({
+        selectedItem: newlySelectedItem,
+        inputValue: accessors.getLabel(newlySelectedItem),
+      });
+      unfilteredLoader.activate();
+    },
+    onOpenChange: (isOpen) => {
+      // When the menu opens there is nothing to change because we already have the
+      // unfiltered items as the current state. However, when the menu closes and
+      // we were in filtered mode, we need to reset back to unfiltered mode.
+      if (!isOpen && isFiltered) {
+        isFiltered = false;
+        update({ inputValue: accessors.getLabel(latest.selectedItem) });
+        unfilteredLoader.activate();
+      }
+    },
+    onLoadMore: () => {
+      if (isFiltered) {
+        filteredLoader.loadMore();
+      } else {
+        unfilteredLoader.loadMore();
+      }
+    },
+  };
+};
 
 const usePagedComboBox = ({
   defaultSelectedItem,
@@ -22,131 +140,47 @@ const usePagedComboBox = ({
   firstPage,
   firstPageCursor,
 }) => {
-  // This state management has been attempted using useState and
-  // useReducer, but it ended up complicating the implementation because
-  // we have a decent amount of logic that relies on the most recent state.
-  // Because useState sets state asynchronously and useReducer calls the
-  // reducer asynchronously, being able to reference the latest state when
-  // we need it becomes becomes unwieldy. Note that using useState and useReducer
-  // would typically cause the component using our hook to re-render whenever
-  // state is updated, so one caveat to using useRef for managing state instead
-  // is that we have/get to control when re-renders occur.
-  const forceRender = useForceRender();
-
-  const itemsRef = useRef(firstPage || []);
-  const selectedItemRef = useRef(defaultSelectedItem || null);
-  const inputValueRef = useRef(
-    defaultSelectedItem ? getLabel(defaultSelectedItem) : "",
-  );
-  const loadingStateRef = useRef(IDLE);
-  const filteredRef = useRef(false);
-
-  const unfilteredLoaderRef = useRef(null);
-  if (unfilteredLoaderRef.current === null) {
-    const unfilteredSetData = ({ items, state }) => {
-      if (!filteredRef.current) {
-        itemsRef.current = items;
-        loadingStateRef.current = state;
-        forceRender();
-      }
-    };
-    unfilteredLoaderRef.current = createPagedLoader({
+  const [view, setView] = useState(() => ({
+    items: firstPage || [],
+    selectedItem: defaultSelectedItem || null,
+    inputValue: defaultSelectedItem ? getLabel(defaultSelectedItem) : "",
+    loadingState: IDLE,
+  }));
+  const [store] = useState(() =>
+    createStore({
+      initialView: view,
+      publish: setView,
       firstPage,
       firstPageCursor,
+      getKey,
+      getLabel,
       loadItems,
-      setData: unfilteredSetData,
-    });
+    }),
+  );
+
+  // A layout effect, so the store is up to date before any child effect or
+  // event handler can use it.
+  useLayoutEffect(() => {
+    store.configure({ getKey, getLabel }, loadItems);
+  });
+
+  const loadFirstPage = useEffectEvent(() => {
     // if firstPage wasn't already loaded, go ahead and load it.
     if (!firstPage) {
-      unfilteredLoaderRef.current.reload();
+      store.load();
     }
-  } else {
-    // We need to update the loadItems function because there may be
-    // changed dependencies.
-    unfilteredLoaderRef.current.setLoadItems(loadItems);
-  }
-  const filteredLoaderRef = useRef(null);
-  if (filteredLoaderRef.current === null) {
-    const filteredSetData = ({ items, state }) => {
-      if (filteredRef.current) {
-        itemsRef.current = items;
-        loadingStateRef.current = state;
-        forceRender();
-      }
-    };
-    filteredLoaderRef.current = createPagedLoader({
-      loadItems,
-      setData: filteredSetData,
-    });
-  } else {
-    // We need to update the loadItems function because there may be
-    // changed dependencies.
-    filteredLoaderRef.current.setLoadItems(loadItems);
-  }
-
-  const getItem = (key) => {
-    // Sometimes getItem is called with a key that doesn't match an item in
-    // itemsRef, but instead matches the currently selected item.
-    // For example, if a user changes the filter text and then blurs off the ComboBox
-    // without selecting a new item, onSelectionChange will be called with the key
-    // of the item that was already selected. However, our list of items (itemsRef)
-    // may not contain the item that's selected. This would occur for example,
-    // if the user typed "X" and our currently selected item didn't have an
-    // X in its label, then the user blurred off the ComboBox. In this case,
-    // our list of items would only contain items that have an X in their label.
-    // For this reason, we _also_ need to check our currently selected item.
-    if (selectedItemRef.current && getKey(selectedItemRef.current) === key) {
-      return selectedItemRef.current;
-    }
-    return itemsRef.current.find((item) => key === getKey(item));
-  };
+  });
+  useEffect(() => {
+    loadFirstPage();
+  }, []);
 
   return {
-    clear: () => {
-      selectedItemRef.current = null;
-      inputValueRef.current = "";
-      filteredRef.current = false;
-      unfilteredLoaderRef.current.reload();
-    },
-    onInputChange: (inputText) => {
-      inputValueRef.current = inputText;
-      if (inputText === "") {
-        // if the whole input text is blanked out, show the saved unfiltered results.
-        filteredRef.current = false;
-        unfilteredLoaderRef.current.activate();
-      } else {
-        filteredRef.current = true;
-        filteredLoaderRef.current.filter(inputText, itemsRef.current);
-      }
-    },
-    onSelectionChange: (key) => {
-      const newlySelectedItem = getItem(key);
-      selectedItemRef.current = newlySelectedItem;
-      inputValueRef.current = getLabel(newlySelectedItem);
-      filteredRef.current = false;
-      unfilteredLoaderRef.current.activate();
-    },
-    onOpenChange: (isOpen) => {
-      // When the menu opens there is nothing to change because we already have the
-      // unfiltered items as the current state. However, when the menu closes and
-      // we were in filtered mode, we need to reset back to unfiltered mode.
-      if (!isOpen && filteredRef.current) {
-        inputValueRef.current = getLabel(selectedItemRef.current);
-        filteredRef.current = false;
-        unfilteredLoaderRef.current.activate();
-      }
-    },
-    onLoadMore: () => {
-      if (filteredRef.current) {
-        filteredLoaderRef.current.loadMore();
-      } else {
-        unfilteredLoaderRef.current.loadMore();
-      }
-    },
-    items: itemsRef.current,
-    selectedItem: selectedItemRef.current,
-    inputValue: inputValueRef.current,
-    loadingState: loadingStateRef.current,
+    ...view,
+    clear: store.clear,
+    onInputChange: store.onInputChange,
+    onSelectionChange: store.onSelectionChange,
+    onOpenChange: store.onOpenChange,
+    onLoadMore: store.onLoadMore,
   };
 };
 

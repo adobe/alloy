@@ -25,7 +25,7 @@ import { style } from "@react-spectrum/s2/style" with { type: "macro" };
 import { useFieldValue } from "../../utils/useFieldValue";
 import { useFormContext } from "../../forms/formContext";
 import PropTypes from "prop-types";
-import { useRef } from "react";
+import { useState } from "react";
 
 import {
   DEVELOPMENT,
@@ -40,7 +40,7 @@ import {
   findDatastream,
   useDatastreamCatalog,
 } from "../../utils/useDatastreamCatalog";
-import { useFetchConfig, useOverridesForm } from "./hooks";
+import { getServiceStatus, useFetchConfig, useOverridesForm } from "./hooks";
 import OverrideInput from "./overrideInput";
 import { bridge } from "./overridesBridge";
 import ReportSuitesOverride from "./reportSuiteOverrides";
@@ -165,7 +165,7 @@ const Overrides = ({
   /** @type {{value: import("./overridesBridge").EnvironmentConfigOverrideFormState}[] } */
   const edgeConfigOverrides = form.getFieldValue(prefix);
 
-  const requestCache = useRef({});
+  const [requestCache] = useState(() => new Map());
   const authOrgId = initInfo.company.orgId;
   const datastreamCatalog = useDatastreamCatalog({
     orgId: authOrgId,
@@ -212,11 +212,10 @@ const Overrides = ({
     }),
   };
 
-  const { useServiceStatus, createIsDisabled, onCopy, onDisable } =
-    useOverridesForm({
-      prefix,
-      defaults,
-    });
+  const { createIsDisabled, onCopy, onDisable } = useOverridesForm({
+    prefix,
+    defaults,
+  });
 
   return (
     <>
@@ -249,7 +248,7 @@ const Overrides = ({
 
           const isDisabled = createIsDisabled(`${prefix}.${env}`);
 
-          const serviceStatus = useServiceStatus(result);
+          const serviceStatus = getServiceStatus(result);
 
           const envEdgeConfigIds = edgeConfigIds[`${env}Environment`];
 

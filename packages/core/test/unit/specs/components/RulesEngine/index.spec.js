@@ -10,13 +10,24 @@ OF ANY KIND, either express or implied. See the License for the specific languag
 governing permissions and limitations under the License.
 */
 
-import { vi, beforeEach, afterEach, describe, it, expect } from "vitest";
+import { vi, beforeEach, describe, it, expect } from "vitest";
 import createRulesEngine from "../../../../../src/components/RulesEngine/index.js";
 import { defer } from "../../../../../src/utils/index.js";
 import {
   mockRulesetResponseWithCondition,
   proposition,
 } from "./contextTestUtils.js";
+
+const windowContext = {
+  title: "Test page",
+  url: "https://example.com/",
+  referrer:
+    "https://www.google.com/search?q=adobe+journey+optimizer&oq=adobe+journey+optimizer",
+  height: 768,
+  width: 1024,
+  scrollY: 0,
+  scrollX: 0,
+};
 
 describe("createRulesEngine:commands:evaluateRulesets", () => {
   let mergeData;
@@ -26,7 +37,6 @@ describe("createRulesEngine:commands:evaluateRulesets", () => {
   let consent;
   let getBrowser;
   let persistentStorage;
-  let originalReferrer;
 
   beforeEach(() => {
     mergeData = vi.fn();
@@ -35,9 +45,6 @@ describe("createRulesEngine:commands:evaluateRulesets", () => {
       awaitConsent: vi.fn().mockReturnValue(awaitConsentDeferred.promise),
     };
     getBrowser = vi.fn().mockReturnValue("foo");
-    originalReferrer = window.referrer;
-    window.referrer =
-      "https://www.google.com/search?q=adobe+journey+optimizer&oq=adobe+journey+optimizer";
 
     persistentStorage = {
       getItem: vi.fn(),
@@ -54,10 +61,6 @@ describe("createRulesEngine:commands:evaluateRulesets", () => {
       getViewName: () => undefined,
       mergeData,
     };
-  });
-
-  afterEach(() => {
-    window.referrer = originalReferrer;
   });
 
   const setUpDecisionEngine = ({
@@ -82,15 +85,7 @@ describe("createRulesEngine:commands:evaluateRulesets", () => {
           }),
         },
         globals: {
-          getWindowContext: () => ({
-            title: document.title,
-            url: window.location.href,
-            referrer: window.referrer,
-            height: window.innerHeight,
-            width: window.innerWidth,
-            scrollY: window.scrollY,
-            scrollX: window.scrollX,
-          }),
+          getWindowContext: () => windowContext,
         },
       },
     });

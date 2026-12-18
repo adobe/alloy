@@ -11,7 +11,7 @@ governing permissions and limitations under the License.
 */
 
 import { getBy } from "@tanstack/react-form";
-import { useFieldValue } from "../utils/useFieldValue";
+import { useFieldValues } from "../utils/useFieldValue";
 import PropTypes from "prop-types";
 import form from "./form";
 import { parentOf, when } from "./validation";
@@ -65,8 +65,8 @@ export default function conditional({ args, condition }, children) {
     },
     Component: (props) => {
       const { namePrefix = "" } = props;
-      const conditionalArgValues = argsArray.map((arg) =>
-        useFieldValue(`${namePrefix}${arg}`),
+      const conditionalArgValues = useFieldValues(
+        argsArray.map((arg) => `${namePrefix}${arg}`),
       );
       if (!condition(...conditionalArgValues)) {
         return null;

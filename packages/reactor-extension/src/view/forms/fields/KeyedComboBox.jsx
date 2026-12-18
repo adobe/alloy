@@ -10,11 +10,10 @@ OF ANY KIND, either express or implied. See the License for the specific languag
 governing permissions and limitations under the License.
 */
 
-import { useRef } from "react";
+import { useState } from "react";
 import PropTypes from "prop-types";
 import { ComboBox, ComboBoxItem } from "@react-spectrum/s2";
 import { useFieldError, useFormField } from "../formContext";
-import useForceRender from "../../utils/useForceRender";
 import widthStyle from "./widthStyle";
 import normalizeCollectionChildren from "./normalizeCollectionChildren";
 import closeDataElementSuggestions from "./closeDataElementSuggestions";
@@ -34,12 +33,20 @@ const FormKeyedComboBox = ({
     value,
     meta: { isBlurred: touched },
   } = field.state;
-  const forceRender = useForceRender();
-  const isFilteringRef = useRef(false);
-  const itemsRef = useRef(items);
+  const [isFiltering, setIsFiltering] = useState(false);
+
+  // While filtering, the typed text is the field value.
+  const filterText = isFiltering ? (value ?? "").toLowerCase() : "";
+  const visibleItems = filterText
+    ? items.filter(
+        (item) =>
+          getLabel(item).toLowerCase().includes(filterText) ||
+          getKey(item).toLowerCase().includes(filterText),
+      )
+    : items;
 
   let text;
-  if (isFilteringRef.current) {
+  if (isFiltering) {
     text = value;
   } else {
     const currentItem = items.find((item) => getKey(item) === value);
@@ -52,33 +59,20 @@ const FormKeyedComboBox = ({
       menuTrigger={text?.startsWith("%") ? "manual" : otherProps.menuTrigger}
       onInput={closeDataElementSuggestions}
       inputValue={text}
-      items={itemsRef.current}
+      items={visibleItems}
       loadingState="idle"
       onInputChange={(newText) => {
-        isFilteringRef.current = true;
-        if (newText === "") {
-          itemsRef.current = items;
-        } else {
-          const newTextLowerCase = newText.toLowerCase();
-          itemsRef.current = items.filter(
-            (item) =>
-              getLabel(item).toLowerCase().includes(newTextLowerCase) ||
-              getKey(item).toLowerCase().includes(newTextLowerCase),
-          );
-        }
-        // This will cause a re-render.
+        setIsFiltering(true);
         field.handleChange(newText);
       }}
       onSelectionChange={(key) => {
         if (key) {
-          isFilteringRef.current = false;
-          itemsRef.current = items;
+          setIsFiltering(false);
           field.handleChange(key);
         }
       }}
       onBlur={() => {
-        isFilteringRef.current = false;
-        itemsRef.current = items;
+        setIsFiltering(false);
         const selectedItem = items.find(
           (item) => getKey(item) === value || getLabel(item) === value,
         );
@@ -92,9 +86,7 @@ const FormKeyedComboBox = ({
       errorMessage={error}
       onOpenChange={(isOpen, trigger) => {
         if (!isOpen || trigger === "manual") {
-          isFilteringRef.current = false;
-          itemsRef.current = items;
-          forceRender();
+          setIsFiltering(false);
         }
       }}
     >

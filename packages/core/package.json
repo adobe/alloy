@@ -71,6 +71,7 @@
     "uuid": "^14.0.0"
   },
   "devDependencies": {
+    "@adobe/alloy-vitest-config": "workspace:*",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   }
 }

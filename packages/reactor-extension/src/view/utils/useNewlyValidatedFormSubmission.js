@@ -10,7 +10,7 @@ OF ANY KIND, either express or implied. See the License for the specific languag
 governing permissions and limitations under the License.
 */
 
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { useStore } from "@tanstack/react-form";
 import { selectErrorTree, useFormContext } from "../forms/formContext";
 
@@ -27,7 +27,7 @@ export default (callback) => {
   const submitCount = useStore(form.store, (state) => state.submissionAttempts);
   const isSubmitting = useStore(form.store, (state) => state.isSubmitting);
   const previousProcessedSubmitCountRef = useRef(0);
-  useEffect(() => {
+  const onSubmitSettled = useEffectEvent(() => {
     // A submission increments submissionAttempts, then sets isSubmitting
     // while validating. Waiting for isSubmitting to clear calls back once per
     // submission, after its validation has finished. A submission that stops
@@ -39,5 +39,8 @@ export default (callback) => {
       previousProcessedSubmitCountRef.current = submitCount;
       callback(selectErrorTree(form.state));
     }
+  });
+  useEffect(() => {
+    onSubmitSettled();
   }, [submitCount, isSubmitting]);
 };

@@ -43,7 +43,6 @@ import {
   openMenu,
   selectMenuOption,
 } from "../helpers/dataElements/schemaPickers";
-import { expectUnhandledRejection } from "../helpers/dataElements/expectUnhandledRejection";
 import { suppressReactErrorBoundaryMessage } from "../helpers/errorSuppression";
 
 const savedSettings = (sandboxName, data = {}) => ({
@@ -178,13 +177,6 @@ describe("XDM object view schema selection", () => {
         ...sandboxMultipleWithoutDefaultHandlers,
         ...schemasMultipleHandlers,
       );
-      // Known src bug: clearing the schema on sandbox change makes xdmObjectView
-      // read `$id` of a null schema. Remove once it guards a null selectedSchema.
-      const sawNullSchemaRejection = expectUnhandledRejection(
-        (reason) =>
-          reason instanceof TypeError &&
-          reason.message.includes("reading '$id'"),
-      );
       await init({ settings: savedSettings("testsandbox1") });
       await expectEditor();
       await schemaField.expectValue("Test Schema 1");
@@ -193,7 +185,6 @@ describe("XDM object view schema selection", () => {
       await expect
         .element(view.getByTestId("xdmTreeNodeTitle").first())
         .not.toBeInTheDocument();
-      await expect.poll(sawNullSchemaRejection, { timeout: 6000 }).toBe(true);
     });
   });
 

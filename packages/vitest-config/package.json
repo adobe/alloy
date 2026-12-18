@@ -1,0 +1,11 @@
+{
+  "name": "@adobe/alloy-vitest-config",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Vitest configuration shared by the packages in this monorepo.",
+  "type": "module",
+  "exports": {
+    ".": "./index.js"
+  },
+  "license": "Apache-2.0"
+}

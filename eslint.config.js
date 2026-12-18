@@ -15,11 +15,12 @@ import pluginJs from "@eslint/js";
 import vitest from "@vitest/eslint-plugin";
 import compatPlugin from "eslint-plugin-compat";
 import importPlugin from "eslint-plugin-import";
+import jsxA11y from "eslint-plugin-jsx-a11y";
 import eslintPluginPrettierRecommended from "eslint-plugin-prettier/recommended";
 import react from "eslint-plugin-react";
-import jsxA11y from "eslint-plugin-jsx-a11y";
-import unusedImports from "eslint-plugin-unused-imports";
+import reactHooks from "eslint-plugin-react-hooks";
 import testingLibrary from "eslint-plugin-testing-library";
+import unusedImports from "eslint-plugin-unused-imports";
 import { defineConfig, globalIgnores } from "eslint/config";
 import globals from "globals";
 import tseslint from "typescript-eslint";
@@ -432,36 +433,6 @@ export default defineConfig([
     },
   },
   {
-    // TODO(UJS): these core component tests still assume browser globals
-    // (window/document); migrate them to platformServices mocks. Declare the
-    // globals so no-undef still catches genuine typos here, and surface the
-    // leakage via no-restricted-globals warnings so the migration debt stays
-    // visible without failing CI.
-    name: "alloy/core-tests-browser-leakage",
-    files: [
-      "packages/core/test/**/specs/components/BrandConcierge/**/*.{cjs,js,mjs,jsx}",
-      "packages/core/test/**/specs/components/RulesEngine/**/*.{cjs,js,mjs,jsx}",
-    ],
-    languageOptions: {
-      globals: { ...globals.browser },
-    },
-    rules: {
-      "no-restricted-globals": [
-        "warn",
-        {
-          name: "window",
-          message:
-            "Use platformServices mocks instead of browser globals in core tests. See UNIVERSAL_JS_MIGRATION.md.",
-        },
-        {
-          name: "document",
-          message:
-            "Use platformServices mocks instead of browser globals in core tests. See UNIVERSAL_JS_MIGRATION.md.",
-        },
-      ],
-    },
-  },
-  {
     name: "alloy/node-sandbox",
     files: ["sandboxes/node/src/**/*.{cjs,js,mjs}"],
     settings: {
@@ -544,6 +515,12 @@ export default defineConfig([
       "import/no-named-as-default-member": "off",
       "import/no-extraneous-dependencies": "error",
     },
+  },
+
+  {
+    ...reactHooks.configs.flat.recommended,
+    name: "alloy/reactor-extension-react-hooks",
+    files: ["packages/reactor-extension/src/view/**/*.{js,jsx}"],
   },
 
   // --- Extension-only: packages/reactor-extension (repo-relative paths) ---

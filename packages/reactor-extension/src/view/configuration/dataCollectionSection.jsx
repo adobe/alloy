@@ -10,7 +10,7 @@ OF ANY KIND, either express or implied. See the License for the specific languag
 governing permissions and limitations under the License.
 */
 
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 import { setFieldBlurred, useFormContext } from "../forms/formContext";
 import { useFieldValue } from "../utils/useFieldValue";
 import { style } from "@react-spectrum/s2/style" with { type: "macro" };
@@ -273,14 +273,15 @@ export const bridge = {
 
 const DataCollectionSection = ({ instanceFieldName }) => {
   const form = useFormContext();
-  const field = (name) => useFieldValue(`${instanceFieldName}.${name}`);
   const instanceValues = {
-    clickCollection: field("clickCollection"),
-    onBeforeLinkClickSendInitiallySpecified: field(
-      "onBeforeLinkClickSendInitiallySpecified",
+    clickCollection: useFieldValue(`${instanceFieldName}.clickCollection`),
+    onBeforeLinkClickSendInitiallySpecified: useFieldValue(
+      `${instanceFieldName}.onBeforeLinkClickSendInitiallySpecified`,
     ),
-    linkCallbackType: field("linkCallbackType"),
-    contextGranularity: field("contextGranularity"),
+    linkCallbackType: useFieldValue(`${instanceFieldName}.linkCallbackType`),
+    contextGranularity: useFieldValue(
+      `${instanceFieldName}.contextGranularity`,
+    ),
   };
   const instanceDefaults = bridge.getInstanceDefaults();
   const activityCollectorEnabled = useFieldValue(
@@ -288,8 +289,11 @@ const DataCollectionSection = ({ instanceFieldName }) => {
   );
   // Always mark the onBeforeLinkClickSend field to be touched so it will show errors immediately when
   // event grouping is used.
-  useEffect(() => {
+  const markFieldBlurred = useEffectEvent(() => {
     setFieldBlurred(form, `${instanceFieldName}.onBeforeLinkClickSend`);
+  });
+  useEffect(() => {
+    markFieldBlurred();
   }, []);
 
   return (
