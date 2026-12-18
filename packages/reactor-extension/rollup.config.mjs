@@ -12,10 +12,11 @@ governing permissions and limitations under the License.
 
 import resolve from "@rollup/plugin-node-resolve";
 import commonjs from "@rollup/plugin-commonjs";
+
 import {
   typeScriptSourcePlugins,
   sourceExportConditions,
-} from "./node_modules/@adobe/alloy/rollup.config.js";
+} from "@adobe/alloy/rollup.config.js";
 
 export default [
   {

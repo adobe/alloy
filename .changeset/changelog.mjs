@@ -10,7 +10,6 @@ OF ANY KIND, either express or implied. See the License for the specific languag
 governing permissions and limitations under the License.
 */
 
-/* eslint-env node */
 /* global process */
 // Wrapper around changesets to use @changesets/changelog-github when there is a GITHUB_TOKEN
 // and @changesets/cli/changelog otherwise.

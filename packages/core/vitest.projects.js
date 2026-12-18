@@ -9,10 +9,11 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-// eslint-disable-next-line import/no-unresolved
+
+/* global process */
 import { defineProject } from "vitest/config";
+// eslint-disable-next-line import/extensions, import/no-relative-packages
 import { sourceConditionResolve } from "../../vitest.shared.js";
-// eslint-disable-next-line import/no-unresolved
 import { playwright } from "@vitest/browser-playwright";
 
 const isCi = !!process.env.CI;
