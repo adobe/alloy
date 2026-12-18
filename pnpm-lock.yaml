@@ -233,6 +233,9 @@ importers:
       '@vitest/eslint-plugin':
         specifier: ^1.6.16
         version: 1.6.17(@typescript-eslint/eslint-plugin@8.72.0(@typescript-eslint/parser@8.72.0(@typescript/typescript6@6.0.2)(eslint@10.3.0(supports-color@8.1.1))(supports-color@8.1.1))(@typescript/typescript6@6.0.2)(eslint@10.3.0(supports-color@8.1.1))(supports-color@8.1.1))(@typescript/typescript6@6.0.2)(eslint@10.3.0(supports-color@8.1.1))(supports-color@8.1.1)(vitest@4.1.12)
+      babel-plugin-jsx-remove-data-test-id:
+        specifier: ^3.0.0
+        version: 3.0.0(@babel/core@7.29.16(supports-color@8.1.1))
       babel-plugin-react-compiler:
         specifier: ^1.0.0
         version: 1.0.0
@@ -497,9 +500,6 @@ importers:
       archiver:
         specifier: ^7.0.1
         version: 7.0.1
-      babel-plugin-jsx-remove-data-test-id:
-        specifier: ^3.0.0
-        version: 3.0.0(@babel/core@7.29.16(supports-color@8.1.1))
       concurrently:
         specifier: ^9.2.5
         version: 9.2.5

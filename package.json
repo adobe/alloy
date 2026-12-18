@@ -60,6 +60,7 @@
     "@vitest/browser-playwright": "^4.1.11",
     "@vitest/coverage-v8": "^4.1.11",
     "@vitest/eslint-plugin": "^1.6.16",
+    "babel-plugin-jsx-remove-data-test-id": "^3.0.0",
     "babel-plugin-react-compiler": "^1.0.0",
     "baseline-browser-mapping": "^2.10.27",
     "eslint": "^10.3.0",

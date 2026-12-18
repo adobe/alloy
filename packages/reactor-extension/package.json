@@ -66,7 +66,6 @@
     "ajv-draft-04": "^1.0.0",
     "ajv-formats": "^3.0.1",
     "archiver": "^7.0.1",
-    "babel-plugin-jsx-remove-data-test-id": "^3.0.0",
     "concurrently": "^9.2.5",
     "parcel": "^2.16.1",
     "parcel-transformer-extension-name": "workspace:parcel-transformer-extension-name",
