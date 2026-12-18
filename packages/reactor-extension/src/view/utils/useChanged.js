@@ -13,15 +13,27 @@ governing permissions and limitations under the License.
 import { useRef, useEffect } from "react";
 
 /**
- * React hook for only running the effect when the value has changed.
- * This is implemented via an useEffect where the first time it is called,
- * the callback is not executed.
+ * React hook for only running the effect when the dependencies have changed
+ * since the previous render. The effect is not executed on mount, including
+ * the extra mount effect pass under StrictMode.
  */
 const useChanged = (effect, dependencies) => {
-  const isFirstRenderRef = useRef(true);
+  const previousRef = useRef(dependencies);
+  const isMountRef = useRef(true);
   useEffect(() => {
-    if (isFirstRenderRef.current) {
-      isFirstRenderRef.current = false;
+    const previous = previousRef.current;
+    const isMount = isMountRef.current;
+    isMountRef.current = false;
+    if (isMount && !dependencies) {
+      return;
+    }
+    previousRef.current = dependencies;
+    if (
+      previous &&
+      dependencies &&
+      previous.length === dependencies.length &&
+      previous.every((dep, i) => Object.is(dep, dependencies[i]))
+    ) {
       return;
     }
     effect();
