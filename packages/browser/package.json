@@ -98,6 +98,7 @@
     "rollup-plugin-license": "^3.7.1"
   },
   "devDependencies": {
+    "@adobe/alloy-vitest-config": "workspace:*",
     "msw": "^2.14.3",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vitest": "^4.1.11"

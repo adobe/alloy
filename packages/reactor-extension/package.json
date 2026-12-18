@@ -43,6 +43,7 @@
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
+    "@adobe/alloy-vitest-config": "workspace:*",
     "@adobe/auth-token": "^1.0.1",
     "@adobe/reactor-packager": "^4.4.0",
     "@adobe/reactor-releaser": "4.0.0",

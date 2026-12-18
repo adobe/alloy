@@ -11,8 +11,8 @@ governing permissions and limitations under the License.
 */
 
 import { defineProject } from "vitest/config";
-// eslint-disable-next-line import/no-relative-packages -- Shared monorepo test configuration.
-import { sourceConditionResolve } from "../../vitest.shared.js";
+
+import { sourceConditionResolve } from "@adobe/alloy-vitest-config";
 import { playwright } from "@vitest/browser-playwright";
 import react from "@vitejs/plugin-react";
 import { babel as rollupBabel } from "@rollup/plugin-babel";

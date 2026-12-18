@@ -11,7 +11,7 @@ governing permissions and limitations under the License.
 */
 
 import { defineConfig } from "vitest/config";
-import { sourceConditionResolve } from "./vitest.shared";
+import { sourceConditionResolve } from "@adobe/alloy-vitest-config";
 import { coreTestProjects } from "./packages/core/vitest.projects";
 import { browserTestProjects } from "./packages/browser/vitest.projects";
 import { reactorExtensionTestProjects } from "./packages/reactor-extension/vitest.projects";

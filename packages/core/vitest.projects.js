@@ -12,8 +12,7 @@ governing permissions and limitations under the License.
 
 /* global process */
 import { defineProject } from "vitest/config";
-// eslint-disable-next-line import/extensions, import/no-relative-packages
-import { sourceConditionResolve } from "../../vitest.shared.js";
+import { sourceConditionResolve } from "@adobe/alloy-vitest-config";
 import { playwright } from "@vitest/browser-playwright";
 
 const isCi = !!process.env.CI;
