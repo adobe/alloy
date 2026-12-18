@@ -44,7 +44,9 @@ const createViewRegistration = () => {
       registration.validateNonFormState = api.validateNonFormState;
     },
     setValidationSchema: (schema) => {
-      registration.validationSchema = schema;
+      if (registration) {
+        registration.validationSchema = schema;
+      }
     },
   };
 };

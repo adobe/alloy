@@ -15,6 +15,25 @@ import { useFormContext } from "../forms/formContext";
 
 const identity = (value) => value;
 
+const areArraysShallowEqual = (a, b) =>
+  a.length === b.length && a.every((item, index) => Object.is(item, b[index]));
+
+/**
+ * Returns the reactive values of several form fields without registering them.
+ * Re-renders only when one of the values changes.
+ *
+ * @param {string[]} fieldNames
+ * @returns {any[]} The values of the fields, in the order of `fieldNames`.
+ */
+export const useFieldValues = (fieldNames) => {
+  const form = useFormContext();
+  return useStore(
+    form.store,
+    (state) => fieldNames.map((fieldName) => getBy(state.values, fieldName)),
+    areArraysShallowEqual,
+  );
+};
+
 /**
  * Returns the reactive value of a form field without registering the field.
  * Pass `select` to re-render only when a value derived from the field changes.
@@ -23,13 +42,6 @@ const identity = (value) => value;
  * @param {Function} [select]
  * @returns {any} The value of the field, or the selected value.
  */
-export const useFieldValues = (fieldNames) => {
-  const form = useFormContext();
-  return useStore(form.store, (state) =>
-    fieldNames.map((fieldName) => getBy(state.values, fieldName)),
-  );
-};
-
 export const useFieldValue = (fieldName, select = identity) => {
   const form = useFormContext();
   return useStore(form.store, (state) =>

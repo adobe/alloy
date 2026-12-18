@@ -10,7 +10,7 @@ OF ANY KIND, either express or implied. See the License for the specific languag
 governing permissions and limitations under the License.
 */
 
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useState } from "react";
 import createPagedLoader, { IDLE } from "./createPagedLoader";
 
 // The latest state is kept in this closure, outside React, so event handlers
@@ -29,6 +29,7 @@ const createStore = ({
   let accessors = { getKey, getLabel };
   let latest = initialView;
   let isFiltered = false;
+  let hasLoadedFirstPage = false;
 
   const update = (changes) => {
     latest = { ...latest, ...changes };
@@ -79,7 +80,13 @@ const createStore = ({
       unfilteredLoader.setLoadItems(loadItemsFn);
       filteredLoader.setLoadItems(loadItemsFn);
     },
-    load: () => unfilteredLoader.reload(),
+    // Effects run twice under StrictMode; only request the first page once.
+    load: () => {
+      if (!hasLoadedFirstPage) {
+        hasLoadedFirstPage = true;
+        unfilteredLoader.reload();
+      }
+    },
     clear: () => {
       isFiltered = false;
       update({ selectedItem: null, inputValue: "" });
@@ -151,7 +158,9 @@ const usePagedComboBox = ({
     }),
   );
 
-  useEffect(() => {
+  // A layout effect, so the store is up to date before any child effect or
+  // event handler can use it.
+  useLayoutEffect(() => {
     store.configure({ getKey, getLabel }, loadItems);
   });
 
@@ -166,12 +175,12 @@ const usePagedComboBox = ({
   }, []);
 
   return {
+    ...view,
     clear: store.clear,
     onInputChange: store.onInputChange,
     onSelectionChange: store.onSelectionChange,
     onOpenChange: store.onOpenChange,
     onLoadMore: store.onLoadMore,
-    ...view,
   };
 };
 

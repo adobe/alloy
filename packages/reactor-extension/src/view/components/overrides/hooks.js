@@ -42,9 +42,9 @@ export const useFetchConfig = ({
   requestCache,
 }) => {
   const cacheKey = `${authOrgId}-${sandbox}-${edgeConfigId}`;
-  const [result, setResult] = useState(null);
-  const [error, setError] = useState(null);
-  const [settledKey, setSettledKey] = useState(null);
+  // The outcome is stored with the key it belongs to, so it is only reported
+  // while that key is still the current one.
+  const [settled, setSettled] = useState(null);
   const isEnabled = Boolean(
     authOrgId === configOrgId && edgeConfigId && sandbox && imsAccess,
   );
@@ -68,18 +68,12 @@ export const useFetchConfig = ({
       .then((response) => {
         if (isCurrent) {
           const { data: { settings = {} } = {} } = response;
-          setResult(settings);
-          setError(null);
+          setSettled({ key: cacheKey, result: settings, error: null });
         }
       })
       .catch((err) => {
         if (isCurrent) {
-          setError(err);
-        }
-      })
-      .finally(() => {
-        if (isCurrent) {
-          setSettledKey(cacheKey);
+          setSettled({ key: cacheKey, result: null, error: err });
         }
       });
     return () => {
@@ -94,10 +88,11 @@ export const useFetchConfig = ({
     edgeConfigId,
     sandbox,
   ]);
+  const isSettled = isEnabled && settled?.key === cacheKey;
   return {
-    result: isEnabled ? result : null,
-    isLoading: isEnabled && settledKey !== cacheKey,
-    error,
+    result: isSettled ? settled.result : null,
+    isLoading: isEnabled && !isSettled,
+    error: isSettled ? settled.error : null,
   };
 };
 

@@ -61,6 +61,7 @@ export const reactorExtensionTestProjects = [
           babelrc: false,
           configFile: false,
           include: ["**/reactor-extension/src/view/**"],
+          exclude: ["**/*.{test,spec}.*"],
           extensions: [".js", ".jsx"],
           parserOpts: { plugins: ["jsx"] },
           plugins: ["babel-plugin-react-compiler"],
